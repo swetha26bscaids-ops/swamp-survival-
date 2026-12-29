@@ -28,9 +28,13 @@
   const WORLD = { width: 1800, height: 1200 };
   const GOAL = { x: 1630, y: 1015 };
   const TOTAL_SUPPLIES = 5;
+  const COLLISION_CELL_SIZE = 64;
   const keys = new Set();
   const heldDirections = new Set();
-  const player = { x: 145, y: 150, radius: 13, speed: 184, health: 100, energy: 100 };
+  const player = {
+    x: 145, y: 150, vx: 0, vy: 0, radius: 13, speed: 184, health: 100, energy: 100,
+    facing: "down", walkPhase: 0, walking: false,
+  };
   const camera = { x: 0, y: 0 };
   const supplies = [];
   const enemies = [];
@@ -40,6 +44,7 @@
   const stones = [];
   const grass = [];
   const reeds = [];
+  const collisionGrid = new Map();
   let terrainLayer = null;
   let running = false;
   let finished = false;
@@ -144,6 +149,29 @@
     }
 
     terrainLayer = createTerrainLayer();
+    buildCollisionGrid();
+  }
+
+  function buildCollisionGrid() {
+    collisionGrid.clear();
+    const clearings = [
+      { x: 145, y: 150, radius: 48 },
+      { x: GOAL.x, y: GOAL.y, radius: 52 },
+      ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
+    ];
+
+    function addObstacle(x, y, radius) {
+      if (clearings.some((clearing) => Math.hypot(x - clearing.x, y - clearing.y) < clearing.radius + radius)) return;
+      const cellX = Math.floor(x / COLLISION_CELL_SIZE);
+      const cellY = Math.floor(y / COLLISION_CELL_SIZE);
+      const key = `${cellX},${cellY}`;
+      const cell = collisionGrid.get(key) || [];
+      cell.push({ x, y, radius });
+      collisionGrid.set(key, cell);
+    }
+
+    for (const tree of trees) addObstacle(tree.x, tree.y + 5, Math.max(9, tree.size * 0.68));
+    for (const stone of stones) addObstacle(stone.x, stone.y, Math.max(4, stone.size * 0.58));
   }
 
   function drawPixelEllipse(target, centerX, centerY, radiusX, radiusY, color, pixelSize) {
@@ -226,8 +254,13 @@
     heldDirections.clear();
     player.x = 145;
     player.y = 150;
+    player.vx = 0;
+    player.vy = 0;
     player.health = 100;
     player.energy = 100;
+    player.facing = "down";
+    player.walkPhase = 0;
+    player.walking = false;
     collected = 0;
     elapsed = 0;
     damageCooldown = 0;
@@ -335,20 +368,71 @@
     }
   }
 
+  function approach(value, target, amount) {
+    if (value < target) return Math.min(value + amount, target);
+    return Math.max(value - amount, target);
+  }
+
+  function collidesAt(x, y) {
+    const cellX = Math.floor(x / COLLISION_CELL_SIZE);
+    const cellY = Math.floor(y / COLLISION_CELL_SIZE);
+    for (let offsetY = -1; offsetY <= 1; offsetY++) {
+      for (let offsetX = -1; offsetX <= 1; offsetX++) {
+        const cell = collisionGrid.get(`${cellX + offsetX},${cellY + offsetY}`);
+        if (!cell) continue;
+        for (const obstacle of cell) {
+          const dx = x - obstacle.x;
+          const dy = y - obstacle.y;
+          const combinedRadius = player.radius + obstacle.radius;
+          if (dx * dx + dy * dy < combinedRadius * combinedRadius) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function movePlayer(delta) {
     let horizontal = Number(keys.has("ArrowRight") || keys.has("d") || keys.has("D") || heldDirections.has("right"))
       - Number(keys.has("ArrowLeft") || keys.has("a") || keys.has("A") || heldDirections.has("left"));
     let vertical = Number(keys.has("ArrowDown") || keys.has("s") || keys.has("S") || heldDirections.has("down"))
       - Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W") || heldDirections.has("up"));
 
-    if (horizontal === 0 && vertical === 0) return;
     const magnitude = Math.hypot(horizontal, vertical);
-    horizontal /= magnitude;
-    vertical /= magnitude;
+    if (magnitude > 0) {
+      horizontal /= magnitude;
+      vertical /= magnitude;
+      player.facing = Math.abs(horizontal) > Math.abs(vertical)
+        ? (horizontal > 0 ? "right" : "left")
+        : (vertical > 0 ? "down" : "up");
+    }
+
     const exertion = player.energy > 0 ? 1 : 0.7;
-    player.x = Math.max(player.radius, Math.min(WORLD.width - player.radius, player.x + horizontal * player.speed * exertion * delta));
-    player.y = Math.max(player.radius, Math.min(WORLD.height - player.radius, player.y + vertical * player.speed * exertion * delta));
-    player.energy = Math.max(0, player.energy - delta * 0.72);
+    const targetX = horizontal * player.speed * exertion;
+    const targetY = vertical * player.speed * exertion;
+    const acceleration = (magnitude > 0 ? 900 : 1250) * delta;
+    player.vx = approach(player.vx, targetX, acceleration);
+    player.vy = approach(player.vy, targetY, acceleration);
+
+    const startX = player.x;
+    const startY = player.y;
+    const nextX = player.x + player.vx * delta;
+    if (nextX >= player.radius && nextX <= WORLD.width - player.radius && !collidesAt(nextX, player.y)) {
+      player.x = nextX;
+    } else {
+      player.vx = 0;
+    }
+
+    const nextY = player.y + player.vy * delta;
+    if (nextY >= player.radius && nextY <= WORLD.height - player.radius && !collidesAt(player.x, nextY)) {
+      player.y = nextY;
+    } else {
+      player.vy = 0;
+    }
+
+    const distance = Math.hypot(player.x - startX, player.y - startY);
+    player.walking = distance > 0.1;
+    if (player.walking) player.walkPhase += distance / 17;
+    return distance;
   }
 
   function updateEnemies(delta) {
@@ -392,10 +476,9 @@
   function update(delta) {
     elapsed += delta;
     damageCooldown = Math.max(0, damageCooldown - delta);
-    const moving = heldDirections.size > 0 || [...keys].some((key) =>
-      ["ArrowRight", "d", "D", "ArrowLeft", "a", "A", "ArrowDown", "s", "S", "ArrowUp", "w", "W"].includes(key));
-    if (moving) {
-      movePlayer(delta);
+    const distanceMoved = movePlayer(delta);
+    if (distanceMoved > 0.1) {
+      player.energy = Math.max(0, player.energy - delta * 0.72);
     } else {
       player.energy = Math.min(100, player.energy + delta * 0.32);
     }
@@ -670,31 +753,36 @@
     if (hurt) return;
     const x = Math.round(player.x / 2) * 2;
     const y = Math.round(player.y / 2) * 2;
-    const step = 3;
+    const gait = player.walking ? Math.sin(player.walkPhase) : 0;
+    const stride = Math.round(gait * 2) * 2;
+    const bob = player.walking ? Math.round(Math.abs(Math.sin(player.walkPhase * 2))) : 0;
+    const facingAngle = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 }[player.facing];
     context.save();
+    context.translate(x, y - bob);
+    context.rotate(facingAngle);
     context.fillStyle = "rgba(8, 18, 15, .38)";
-    context.fillRect(x - 12, y + 9, 24, 6);
-    context.fillRect(x - 16, y + 11, 6, 3);
+    context.fillRect(-12, 9, 24, 6);
+    context.fillRect(-16, 11, 6, 3);
     context.fillStyle = "#303a2b";
-    context.fillRect(x - 8, y + 6, 6, 7);
-    context.fillRect(x + 3, y + 6, 6, 7);
+    context.fillRect(-8 + stride, 6, 6, 7);
+    context.fillRect(3 - stride, 6, 6, 7);
     context.fillStyle = "#79573a";
-    context.fillRect(x - 10, y - 4, 4, 13);
+    context.fillRect(-10 - stride, -4, 4, 13);
     context.fillStyle = "#536747";
-    context.fillRect(x - 7, y - 5, 14, 14);
-    context.fillRect(x - 11, y - 2, 4, 9);
-    context.fillRect(x + 7, y - 2, 4, 9);
+    context.fillRect(-7, -5, 14, 14);
+    context.fillRect(-11, -2 - stride, 4, 9);
+    context.fillRect(7, -2 + stride, 4, 9);
     context.fillStyle = "#bdc6aa";
-    context.fillRect(x - 4, y - 11, 8, 8);
+    context.fillRect(-4, -11, 8, 8);
     context.fillStyle = "#d29a64";
-    context.fillRect(x - 7, y - 14, 14, 4);
-    context.fillRect(x - 5, y - 17, 10, 3);
+    context.fillRect(-7, -14, 14, 4);
+    context.fillRect(-5, -17, 10, 3);
     context.fillStyle = "#ece0b7";
-    context.fillRect(x + 1, y - 8, step, 2);
+    context.fillRect(1, -8, 3, 2);
     context.fillStyle = "#33412f";
-    context.fillRect(x + 4, y - 1, 2, 6);
+    context.fillRect(4, -1, 2, 6);
     context.fillStyle = "#81915a";
-    context.fillRect(x - 5, y + 1, 3, 2);
+    context.fillRect(-5, 1, 3, 2);
     context.restore();
   }
 

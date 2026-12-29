@@ -17,6 +17,7 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 
 - Press **Enter the marsh** to begin.
 - Move with **WASD** or the **arrow keys**. On a touch screen, use the on-screen direction buttons.
+- Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
 - Find all five glowing supply caches to unlock the rescue beacon.
 - Avoid the bog stalkers and reach the beacon before your condition runs out.
 - Press **Restart** at any time to start over.
@@ -25,4 +26,4 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 
 - `index.html` — accessible game layout and HUD
 - `styles.css` — responsive visual design and touch controls
-- `game.js` — Canvas rendering, input, world simulation, and survival rules
+- `game.js` — Canvas rendering, smooth explorer movement and collisions, world simulation, and survival rules
