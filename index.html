@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101713">
-    <meta name="description" content="Follow the grassy trail, find supplies, and reach the exit in this sunny pixel-art swamp survival game.">
+    <meta name="description" content="Survive two pixel-art swamp levels, complete their objectives, manage stamina, and reach extraction.">
     <title>Swamp Survival</title>
     <link rel="stylesheet" href="styles.css">
     <script src="game.js" defer></script>
@@ -16,7 +16,7 @@
           <span class="wordmark-icon" aria-hidden="true">✳</span>
           <span>FIELD NOTES <span class="wordmark-divider">/</span> 07</span>
         </a>
-        <span class="topbar-label"><span class="live-dot"></span> FIELD OPERATION</span>
+        <span class="topbar-label"><span class="live-dot"></span> <span id="level-label">LEVEL 01</span></span>
       </header>
 
       <section class="game-layout" aria-label="Swamp Survival game">
@@ -29,7 +29,7 @@
             <p class="section-label">YOUR OBJECTIVE</p>
             <div class="objective-row">
               <span class="objective-icon" aria-hidden="true">⌖</span>
-              <p>Find <strong>5 supply caches</strong> to unlock extraction. Take the safe trail, risk the Gator Cut for its field kit, and plan rests.</p>
+              <p id="objective-copy">Find five supply caches to unlock extraction. Take the safe trail, risk the Gator Cut for its field kit, and plan your rests.</p>
             </div>
           </div>
 
@@ -46,8 +46,8 @@
           </div>
 
           <div class="inventory">
-            <span class="section-label">SUPPLIES RECOVERED</span>
-            <span class="inventory-count"><span id="supply-count">0</span><span class="inventory-total"> / 5</span></span>
+            <span class="section-label" id="supply-label">SUPPLY CACHES RECOVERED</span>
+            <span class="inventory-count"><span id="supply-count">0</span><span class="inventory-total" id="supply-total"> / 5</span></span>
           </div>
 
           <div class="scoreboard" aria-label="Field score and bonus finds">
@@ -66,21 +66,35 @@
 
         <section class="play-panel" aria-label="Game field">
           <div class="play-toolbar">
-            <div class="location"><span class="location-pin" aria-hidden="true">⌖</span><span>BLACKWATER MARSH</span></div>
+            <div class="location"><span class="location-pin" aria-hidden="true">⌖</span><span id="location-label">BLACKWATER MARSH</span></div>
             <span class="coordinates" id="coordinates">SECTOR A1</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="game-canvas" tabindex="0" aria-label="Top-down view of the swamp. Choose the safe trail or stamina-draining Gator Cut, collect five caches, and reach extraction."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Top-down swamp survival game. Follow the active level objective, choose your route, and reach its destination."></canvas>
             <div class="game-message" id="game-message" role="status" aria-live="polite">
               <span class="message-kicker">FIELD BRIEFING</span>
               <h2 id="message-title">Find your way out.</h2>
               <p id="message-copy">Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.</p>
               <button class="primary-button" id="start-button" type="button">Enter the marsh <span aria-hidden="true">→</span></button>
             </div>
+            <section class="victory-screen" id="victory-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+              <span class="message-kicker" id="victory-kicker">LEVEL COMPLETE</span>
+              <h2 id="victory-title">Extraction reached.</h2>
+              <p id="victory-copy">You made it out of the marsh.</p>
+              <dl class="score-summary">
+                <div><dt>LEVEL SCORE</dt><dd id="victory-level-score">00000</dd></div>
+                <div><dt>CAMPAIGN TOTAL</dt><dd id="victory-campaign-score">00000</dd></div>
+                <div><dt>TIME</dt><dd id="victory-time">00:00</dd></div>
+                <div><dt id="victory-supply-title">SUPPLY CACHES</dt><dd id="victory-supplies">0 / 5</dd></div>
+                <div><dt>BONUS FINDS</dt><dd id="victory-pickups">0 / 16</dd></div>
+              </dl>
+              <p class="victory-countdown" id="victory-countdown" aria-live="polite"></p>
+              <button class="primary-button" id="victory-continue" type="button">Continue <span aria-hidden="true">→</span></button>
+            </section>
           </div>
           <div class="play-footer">
             <div class="legend">
-              <span><i class="legend-dot supply-dot"></i> SUPPLY CACHE</span>
+              <span><i class="legend-dot supply-dot"></i> <span id="supply-legend-label">SUPPLY CACHE</span></span>
               <span><i class="legend-dot pickup-dot"></i> FIELD ITEM</span>
               <span><i class="legend-dot safe-route-dot"></i> SAFE TRAIL</span>
               <span><i class="legend-dot danger-route-dot"></i> GATOR CUT · +75% DRAIN</span>
@@ -177,10 +191,10 @@
         <p class="dialog-intro">The marsh is a maze. Keep your head, keep moving.</p>
         <ul class="guide-list">
           <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, logs, deep water, and map edges block your path; shallow pools are safe to cross.</small></span></li>
-          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five caches to unlock extraction. Berries restore stamina; first aid restores condition; rations restore both. Field items add score.</small></span></li>
+          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Complete the active level's five-item objective to unlock its destination. Berries restore stamina; first aid restores condition; rations restore both.</small></span></li>
           <li><span class="guide-icon">⇢</span><span><strong>Choose your route</strong><small>The green trail is safer. The Gator Cut is slower and drains 75% more stamina, but its field kit is worth 400 points and restores supplies.</small></span></li>
           <li><span class="guide-icon">◉</span><span><strong>Plan recovery</strong><small>Stand still at a glowing rest marker for 1.5 seconds to restore up to 38 stamina and 12 condition. Each marker works once per run.</small></span></li>
-          <li><span class="guide-icon">⌖</span><span><strong>Reach extraction</strong><small>Save enough stamina and condition to reach the beacon after collecting all five caches.</small></span></li>
+          <li><span class="guide-icon">⌖</span><span><strong>Reach the destination</strong><small>Watch the live objective for the current level and save enough stamina and condition to reach its exit.</small></span></li>
         </ul>
         <button class="dialog-action" type="button" data-close-dialog="instructions-dialog">GOT IT <span aria-hidden="true">→</span></button>
       </dialog>

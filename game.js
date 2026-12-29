@@ -28,40 +28,139 @@
   const sprintButton = document.querySelector("#sprint-toggle");
   const scoreValue = document.querySelector("#score-value");
   const pickupCount = document.querySelector("#pickup-count");
+  const levelLabel = document.querySelector("#level-label");
+  const locationLabel = document.querySelector("#location-label");
+  const objectiveCopy = document.querySelector("#objective-copy");
+  const supplyLabel = document.querySelector("#supply-label");
+  const supplyTotal = document.querySelector("#supply-total");
+  const supplyLegendLabel = document.querySelector("#supply-legend-label");
+  const victoryScreen = document.querySelector("#victory-screen");
+  const victoryKicker = document.querySelector("#victory-kicker");
+  const victoryTitle = document.querySelector("#victory-title");
+  const victoryCopy = document.querySelector("#victory-copy");
+  const victoryLevelScore = document.querySelector("#victory-level-score");
+  const victoryCampaignScore = document.querySelector("#victory-campaign-score");
+  const victoryTime = document.querySelector("#victory-time");
+  const victorySupplies = document.querySelector("#victory-supplies");
+  const victorySupplyTitle = document.querySelector("#victory-supply-title");
+  const victoryPickups = document.querySelector("#victory-pickups");
+  const victoryCountdown = document.querySelector("#victory-countdown");
+  const victoryContinueButton = document.querySelector("#victory-continue");
 
-  const WORLD = { width: 1800, height: 1200 };
-  const START = { x: 145, y: 150 };
-  const GOAL = { x: 1630, y: 1015 };
-  const SUPPLY_POINTS = [
-    { x: 420, y: 230 }, { x: 700, y: 355 }, { x: 965, y: 470 },
-    { x: 1220, y: 620 }, { x: 1450, y: 805 },
-  ];
-  const FIELD_PICKUPS = [
-    { x: 285, y: 186, type: "berry" }, { x: 365, y: 211, type: "ration" },
-    { x: 500, y: 270, type: "medkit" }, { x: 580, y: 312, type: "berry" },
-    { x: 660, y: 338, type: "ration" }, { x: 775, y: 397, type: "berry" },
-    { x: 875, y: 447, type: "medkit" }, { x: 1035, y: 507, type: "ration" },
-    { x: 1140, y: 575, type: "berry" }, { x: 1285, y: 671, type: "medkit" },
-    { x: 1360, y: 728, type: "berry" }, { x: 1410, y: 773, type: "ration" },
-    { x: 1500, y: 866, type: "berry" }, { x: 1560, y: 928, type: "medkit" },
-    { x: 1600, y: 980, type: "ration" }, { x: 830, y: 300, type: "fieldkit" },
-  ];
   const FIELD_ITEM_REWARDS = {
     berry: { stamina: 22, health: 0, points: 100, color: "#ef8b79", title: "BERRIES +100" },
     medkit: { stamina: 0, health: 22, points: 150, color: "#e8ead7", title: "FIRST AID +150" },
     ration: { stamina: 14, health: 8, points: 125, color: "#e9c878", title: "RATIONS +125" },
     fieldkit: { stamina: 25, health: 15, points: 400, color: "#a9e3be", title: "FIELD KIT +400" },
   };
-  const ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
-  const DANGER_ROUTE_NODES = [{ x: 700, y: 355 }, { x: 830, y: 300 }, { x: 965, y: 470 }];
-  const RECOVERY_POINT_SPAWNS = [
-    { x: 545, y: 278 }, { x: 1080, y: 535 }, { x: 1480, y: 900 },
+  const LEVELS = [
+    {
+      number: 1,
+      name: "The Forgotten Swamp",
+      location: "BLACKWATER MARSH",
+      objective: "Find five supply caches to unlock extraction. Take the safe trail, risk the Gator Cut for its field kit, and plan your rests.",
+      briefing: "Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.",
+      supplyLabel: "SUPPLY CACHES",
+      supplyShortLabel: "CACHES",
+      supplyLegend: "SUPPLY CACHE",
+      supplyRewardTitle: "CACHE +250",
+      startLabel: "START",
+      exitLabel: "EXTRACT",
+      dangerLabel: "GATOR CUT",
+      world: { width: 1800, height: 1200 },
+      start: { x: 145, y: 150 },
+      goal: { x: 1630, y: 1015 },
+      supplyPoints: [
+        { x: 420, y: 230 }, { x: 700, y: 355 }, { x: 965, y: 470 },
+        { x: 1220, y: 620 }, { x: 1450, y: 805 },
+      ],
+      fieldPickups: [
+        { x: 285, y: 186, type: "berry" }, { x: 365, y: 211, type: "ration" },
+        { x: 500, y: 270, type: "medkit" }, { x: 580, y: 312, type: "berry" },
+        { x: 660, y: 338, type: "ration" }, { x: 775, y: 397, type: "berry" },
+        { x: 875, y: 447, type: "medkit" }, { x: 1035, y: 507, type: "ration" },
+        { x: 1140, y: 575, type: "berry" }, { x: 1285, y: 671, type: "medkit" },
+        { x: 1360, y: 728, type: "berry" }, { x: 1410, y: 773, type: "ration" },
+        { x: 1500, y: 866, type: "berry" }, { x: 1560, y: 928, type: "medkit" },
+        { x: 1600, y: 980, type: "ration" }, { x: 830, y: 300, type: "fieldkit" },
+      ],
+      dangerRouteNodes: [{ x: 700, y: 355 }, { x: 830, y: 300 }, { x: 965, y: 470 }],
+      recoveryPoints: [{ x: 545, y: 278 }, { x: 1080, y: 535 }, { x: 1480, y: 900 }],
+      enemyCount: 8,
+      seed: 907,
+      palette: {
+        ground: "#6d8b50",
+        earth: ["#65864b", "#6e8f50", "#779653", "#608047", "#7d9955", "#708d4e"],
+        trailEdge: "#526c40",
+        trailBorder: "#91a957",
+        trailCenter: "#83a454",
+        flecks: ["#9ab362", "#76984f", "#a9b969", "#6f914d"],
+        deepWater: "#214b55",
+        shallowWater: "#3d7970",
+      },
+    },
+    {
+      number: 2,
+      name: "The Drowned Causeway",
+      location: "DROWNED CAUSEWAY",
+      objective: "Recover five signal cells to activate the tower. Follow the raised causeway or take the costly Gator Cut, then reach the tower.",
+      briefing: "Level 2 — The Drowned Causeway. Recover five signal cells to activate the tower. Your condition carries over; use the causeway, field kit, and rest markers wisely.",
+      supplyLabel: "SIGNAL CELLS",
+      supplyShortLabel: "CELLS",
+      supplyLegend: "SIGNAL CELL",
+      supplyRewardTitle: "CELL +250",
+      startLabel: "CAMP",
+      exitLabel: "TOWER",
+      dangerLabel: "GATOR CUT",
+      world: { width: 1800, height: 1200 },
+      start: { x: 145, y: 1050 },
+      goal: { x: 1630, y: 130 },
+      supplyPoints: [
+        { x: 390, y: 920 }, { x: 650, y: 780 }, { x: 930, y: 630 },
+        { x: 1210, y: 470 }, { x: 1470, y: 285 },
+      ],
+      fieldPickups: [
+        { x: 260, y: 990, type: "berry" }, { x: 330, y: 945, type: "ration" },
+        { x: 480, y: 870, type: "medkit" }, { x: 570, y: 830, type: "berry" },
+        { x: 710, y: 730, type: "ration" }, { x: 850, y: 680, type: "berry" },
+        { x: 875, y: 590, type: "medkit" }, { x: 1030, y: 570, type: "ration" },
+        { x: 1140, y: 510, type: "berry" }, { x: 1285, y: 430, type: "medkit" },
+        { x: 1370, y: 365, type: "berry" }, { x: 1420, y: 325, type: "ration" },
+        { x: 1500, y: 240, type: "berry" }, { x: 1560, y: 180, type: "medkit" },
+        { x: 1600, y: 155, type: "ration" }, { x: 800, y: 850, type: "fieldkit" },
+      ],
+      dangerRouteNodes: [{ x: 650, y: 780 }, { x: 800, y: 850 }, { x: 930, y: 630 }],
+      recoveryPoints: [{ x: 520, y: 845 }, { x: 1080, y: 535 }, { x: 1540, y: 210 }],
+      enemyCount: 10,
+      seed: 2701,
+      palette: {
+        ground: "#536d66",
+        earth: ["#4c635e", "#536d66", "#60736b", "#4a615b", "#657970", "#566b63"],
+        trailEdge: "#293f3c",
+        trailBorder: "#849889",
+        trailCenter: "#a0ad91",
+        flecks: ["#a9b899", "#7f9c88", "#b8b894", "#739083"],
+        deepWater: "#193e4d",
+        shallowWater: "#35666c",
+      },
+    },
   ];
-  const TOTAL_SUPPLIES = 5;
-  const TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
+  let activeLevelIndex = 0;
+  let activeLevel = LEVELS[activeLevelIndex];
+  let WORLD = activeLevel.world;
+  let START = activeLevel.start;
+  let GOAL = activeLevel.goal;
+  let SUPPLY_POINTS = activeLevel.supplyPoints;
+  let FIELD_PICKUPS = activeLevel.fieldPickups;
+  let ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
+  let DANGER_ROUTE_NODES = activeLevel.dangerRouteNodes;
+  let RECOVERY_POINT_SPAWNS = activeLevel.recoveryPoints;
+  let TOTAL_SUPPLIES = SUPPLY_POINTS.length;
+  let TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
   const DANGER_ROUTE_STAMINA_FACTOR = 1.75;
   const DANGER_ROUTE_SPEED_FACTOR = 0.9;
   const RECOVERY_HOLD_TIME = 1.5;
+  const AUTO_ADVANCE_SECONDS = 7;
   const COLLISION_CELL_SIZE = 64;
   const SPRINT_SPEED = 238;
   const EXHAUSTED_SPEED = 78;
@@ -99,6 +198,7 @@
   let collected = 0;
   let collectedPickups = 0;
   let score = 0;
+  let campaignScore = 0;
   let elapsed = 0;
   let lastFrame = 0;
   let damageCooldown = 0;
@@ -108,6 +208,9 @@
   let audioContext = null;
   let audioMaster = null;
   let touchSprinting = false;
+  let levelTransitionTimeout = null;
+  let levelCountdownInterval = null;
+  let levelBriefingTimeout = null;
 
   let seed = 907;
   function random() {
@@ -152,10 +255,10 @@
       recoveryPoints.push({ ...point, phase: random() * Math.PI * 2, progress: 0, used: false });
     }
 
-    for (let index = 0; index < 8; index++) {
+    for (let index = 0; index < activeLevel.enemyCount; index++) {
       enemies.push({
-        x: 390 + random() * 1160,
-        y: 170 + random() * 830,
+        x: 100 + random() * (WORLD.width - 200),
+        y: 100 + random() * (WORLD.height - 200),
         angle: random() * Math.PI * 2,
         speed: 39 + random() * 17,
         radius: 14,
@@ -278,6 +381,80 @@
     buildCollisionGrid();
   }
 
+  function clearLevelWorld() {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+      entities.length = 0;
+    }
+    collisionGrid.clear();
+  }
+
+  function updateLevelUi() {
+    levelLabel.textContent = `LEVEL ${String(activeLevel.number).padStart(2, "0")}`;
+    locationLabel.textContent = activeLevel.location;
+    objectiveCopy.textContent = activeLevel.objective;
+    supplyLabel.textContent = `${activeLevel.supplyLabel} RECOVERED`;
+    supplyTotal.textContent = ` / ${TOTAL_SUPPLIES}`;
+    supplyLegendLabel.textContent = activeLevel.supplyLegend;
+  }
+
+  function loadLevel(index, carryResources) {
+    const carriedHealth = player.health;
+    const carriedStamina = player.stamina;
+    const carriedExhaustion = player.exhausted;
+    clearLevelWorld();
+
+    activeLevelIndex = index;
+    activeLevel = LEVELS[activeLevelIndex];
+    WORLD = activeLevel.world;
+    START = activeLevel.start;
+    GOAL = activeLevel.goal;
+    SUPPLY_POINTS = activeLevel.supplyPoints;
+    FIELD_PICKUPS = activeLevel.fieldPickups;
+    ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
+    DANGER_ROUTE_NODES = activeLevel.dangerRouteNodes;
+    RECOVERY_POINT_SPAWNS = activeLevel.recoveryPoints;
+    TOTAL_SUPPLIES = SUPPLY_POINTS.length;
+    TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
+    seed = activeLevel.seed;
+
+    player.x = START.x;
+    player.y = START.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.health = carryResources ? carriedHealth : 100;
+    player.stamina = carryResources ? carriedStamina : 100;
+    player.facing = "down";
+    player.walkPhase = 0;
+    player.walking = false;
+    player.sprinting = false;
+    player.exhausted = carryResources && carriedExhaustion;
+    player.inputActive = false;
+    player.recoveryDelay = 0;
+    player.inMud = false;
+    player.onDangerRoute = false;
+    player.atRecoveryPoint = false;
+    touchSprinting = false;
+    sprintButton.setAttribute("aria-pressed", "false");
+    keys.clear();
+    heldDirections.clear();
+
+    running = false;
+    finished = false;
+    collected = 0;
+    collectedPickups = 0;
+    score = 0;
+    elapsed = 0;
+    lastFrame = 0;
+    damageCooldown = 0;
+    terrainLayer = null;
+    victoryScreen.hidden = true;
+
+    createWorld();
+    updateLevelUi();
+    updateHud();
+    render();
+  }
+
   function buildCollisionGrid() {
     collisionGrid.clear();
     const clearings = [
@@ -343,6 +520,8 @@
   }
 
   function drawGrassyTrail(target) {
+    const palette = activeLevel.palette;
+
     function traceTrail() {
       target.beginPath();
       target.moveTo(ROUTE_NODES[0].x, ROUTE_NODES[0].y);
@@ -363,15 +542,15 @@
     target.lineCap = "round";
     target.lineJoin = "round";
     traceTrail();
-    target.strokeStyle = "#526c40";
+    target.strokeStyle = palette.trailEdge;
     target.lineWidth = 108;
     target.stroke();
     traceTrail();
-    target.strokeStyle = "#91a957";
+    target.strokeStyle = palette.trailBorder;
     target.lineWidth = 88;
     target.stroke();
     traceTrail();
-    target.strokeStyle = "#83a454";
+    target.strokeStyle = palette.trailCenter;
     target.lineWidth = 67;
     target.stroke();
     traceTrail();
@@ -403,7 +582,7 @@
           const offset = (random() - 0.5) * 55;
           const x = Math.round((centerX + normalX * offset) / 4) * 4;
           const y = Math.round((centerY + normalY * offset) / 4) * 4;
-          target.fillStyle = ["#9ab362", "#76984f", "#a9b969", "#6f914d"][Math.floor(random() * 4)];
+          target.fillStyle = palette.flecks[Math.floor(random() * palette.flecks.length)];
           target.globalAlpha = 0.35 + random() * 0.35;
           target.fillRect(x, y, random() > 0.7 ? 8 : 4, 4);
         }
@@ -419,10 +598,10 @@
     terrain.height = WORLD.height;
     const ground = terrain.getContext("2d");
     ground.imageSmoothingEnabled = false;
-    ground.fillStyle = "#6d8b50";
+    ground.fillStyle = activeLevel.palette.ground;
     ground.fillRect(0, 0, WORLD.width, WORLD.height);
 
-    const earthTones = ["#65864b", "#6e8f50", "#779653", "#608047", "#7d9955", "#708d4e"];
+    const earthTones = activeLevel.palette.earth;
     for (let y = 0; y < WORLD.height; y += 24) {
       for (let x = 0; x < WORLD.width; x += 24) {
         const tone = earthTones[Math.floor(random() * earthTones.length)];
@@ -450,7 +629,7 @@
       ground.translate(pool.x, pool.y);
       ground.rotate(pool.rotation);
       drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, pool.depth ? "#516d4c" : "#667f4c", 6);
-      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, pool.depth ? "#214b55" : "#3d7970", 6);
+      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, pool.depth ? activeLevel.palette.deepWater : activeLevel.palette.shallowWater, 6);
       drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, pool.depth ? "#2a5b63" : "#4a8d7b", 6);
       drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, pool.depth ? "rgba(177, 209, 195, .34)" : "rgba(197, 221, 151, .42)", 3);
       ground.restore();
@@ -471,51 +650,8 @@
     render();
   }
 
-  function restart() {
-    running = false;
-    keys.clear();
-    heldDirections.clear();
-    player.x = START.x;
-    player.y = START.y;
-    player.vx = 0;
-    player.vy = 0;
-    player.health = 100;
-    player.stamina = 100;
-    player.facing = "down";
-    player.walkPhase = 0;
-    player.walking = false;
-    player.sprinting = false;
-    player.exhausted = false;
-    player.inputActive = false;
-    player.recoveryDelay = 0;
-    player.inMud = false;
-    player.onDangerRoute = false;
-    player.atRecoveryPoint = false;
-    touchSprinting = false;
-    sprintButton.setAttribute("aria-pressed", "false");
-    collected = 0;
-    collectedPickups = 0;
-    score = 0;
-    elapsed = 0;
-    damageCooldown = 0;
-    finished = false;
-    supplies.forEach((supply) => { supply.found = false; });
-    collectibles.forEach((pickup) => { pickup.found = false; });
-    recoveryPoints.forEach((point) => {
-      point.progress = 0;
-      point.used = false;
-    });
-    pickupEffects.length = 0;
-    enemies.forEach((enemy, index) => {
-      enemy.x = 390 + (index * 167) % 1160;
-      enemy.y = 170 + (index * 113) % 830;
-    });
-    updateHud();
-    showMessage("Find your way out.", "Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.", "Enter the marsh", true);
-    render();
-  }
-
   function showMessage(title, copy, buttonLabel, showButton) {
+    victoryScreen.hidden = true;
     messageTitle.textContent = title;
     messageCopy.textContent = copy;
     startButton.innerHTML = `${buttonLabel} <span aria-hidden="true">→</span>`;
@@ -523,12 +659,90 @@
     message.classList.remove("is-hidden");
   }
 
+  function clearLevelTimers() {
+    if (levelTransitionTimeout !== null) window.clearTimeout(levelTransitionTimeout);
+    if (levelCountdownInterval !== null) window.clearInterval(levelCountdownInterval);
+    if (levelBriefingTimeout !== null) window.clearTimeout(levelBriefingTimeout);
+    levelTransitionTimeout = null;
+    levelCountdownInterval = null;
+    levelBriefingTimeout = null;
+  }
+
+  function restartExpedition() {
+    clearLevelTimers();
+    campaignScore = 0;
+    loadLevel(0, false);
+    showMessage("Find your way out.", activeLevel.briefing, "Enter Level 1", true);
+    startButton.focus();
+  }
+
+  function advanceToNextLevel() {
+    clearLevelTimers();
+    if (activeLevelIndex + 1 >= LEVELS.length) {
+      restartExpedition();
+      return;
+    }
+
+    loadLevel(activeLevelIndex + 1, true);
+    showMessage(`LEVEL ${activeLevel.number} — ${activeLevel.name}`, activeLevel.briefing, "", false);
+    levelBriefingTimeout = window.setTimeout(() => {
+      message.classList.add("is-hidden");
+      levelBriefingTimeout = null;
+      begin();
+    }, 2200);
+  }
+
+  function showVictoryScreen() {
+    const hasNextLevel = activeLevelIndex + 1 < LEVELS.length;
+    campaignScore += score;
+    running = false;
+    finished = true;
+    victoryTitle.textContent = hasNextLevel
+      ? `LEVEL ${activeLevel.number} — VICTORY`
+      : "CAMPAIGN VICTORY";
+    victoryKicker.textContent = hasNextLevel ? "LEVEL OBJECTIVE COMPLETE" : "FINAL EXTRACTION";
+    victoryCopy.textContent = hasNextLevel
+      ? `${activeLevel.name} secured. Level ${LEVELS[activeLevelIndex + 1].number} begins automatically; your condition and stamina carry forward.`
+      : "You reached extraction and completed the swamp survival campaign.";
+    victoryLevelScore.textContent = String(score).padStart(5, "0");
+    victoryCampaignScore.textContent = String(campaignScore).padStart(5, "0");
+    victoryTime.textContent = formatElapsed(elapsed);
+    victorySupplies.textContent = `${collected} / ${TOTAL_SUPPLIES}`;
+    victorySupplyTitle.textContent = activeLevel.supplyLegend.toUpperCase() + "S";
+    victoryPickups.textContent = `${collectedPickups} / ${TOTAL_FIELD_PICKUPS}`;
+    victoryContinueButton.innerHTML = hasNextLevel
+      ? `CONTINUE TO LEVEL ${LEVELS[activeLevelIndex + 1].number} <span aria-hidden="true">→</span>`
+      : "RESTART EXPEDITION";
+    message.classList.add("is-hidden");
+    victoryScreen.hidden = false;
+    victoryContinueButton.focus();
+
+    if (hasNextLevel) {
+      let secondsRemaining = AUTO_ADVANCE_SECONDS;
+      victoryCountdown.textContent = `Level ${LEVELS[activeLevelIndex + 1].number} starts in ${secondsRemaining} seconds.`;
+      levelCountdownInterval = window.setInterval(() => {
+        secondsRemaining--;
+        if (secondsRemaining > 0) {
+          victoryCountdown.textContent = `Level ${LEVELS[activeLevelIndex + 1].number} starts in ${secondsRemaining} seconds.`;
+        } else {
+          victoryCountdown.textContent = "Preparing the next level...";
+          window.clearInterval(levelCountdownInterval);
+          levelCountdownInterval = null;
+        }
+      }, 1000);
+      levelTransitionTimeout = window.setTimeout(advanceToNextLevel, AUTO_ADVANCE_SECONDS * 1000);
+    } else {
+      victoryCountdown.textContent = "All levels complete.";
+    }
+  }
+
   function begin() {
-    if (finished) restart();
+    if (finished) return;
     running = true;
     lastFrame = 0;
     if (soundEnabled) setSoundEnabled(true);
     message.classList.add("is-hidden");
+    canvas.focus();
     requestAnimationFrame(tick);
   }
 
@@ -636,16 +850,20 @@
     supplyCount.textContent = String(collected);
     pickupCount.textContent = `${collectedPickups}/${TOTAL_FIELD_PICKUPS}`;
     scoreValue.textContent = String(score).padStart(5, "0");
-    const minute = Math.floor(elapsed / 60).toString().padStart(2, "0");
-    const second = Math.floor(elapsed % 60).toString().padStart(2, "0");
-    elapsedTime.textContent = `${minute}:${second}`;
+    elapsedTime.textContent = formatElapsed(elapsed);
     if (collected === TOTAL_SUPPLIES) {
-      coordinates.textContent = "EXTRACTION OPEN";
+      coordinates.textContent = `${activeLevel.exitLabel.toUpperCase()} OPEN`;
     } else {
       const column = String.fromCharCode(65 + Math.min(7, Math.floor(player.x / (WORLD.width / 8))));
       const row = Math.min(8, Math.floor(player.y / (WORLD.height / 8)) + 1);
       coordinates.textContent = `SECTOR ${column}${row}`;
     }
+  }
+
+  function formatElapsed(seconds) {
+    const minute = Math.floor(seconds / 60).toString().padStart(2, "0");
+    const second = Math.floor(seconds % 60).toString().padStart(2, "0");
+    return `${minute}:${second}`;
   }
 
   function approach(value, target, amount) {
@@ -802,10 +1020,10 @@
       score += 250;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       playPickupSound("cache");
-      pickupEffects.push({ x: supply.x, y: supply.y, color: "#d3ee84", title: "CACHE +250", age: 0 });
+      pickupEffects.push({ x: supply.x, y: supply.y, color: "#d3ee84", title: activeLevel.supplyRewardTitle, age: 0 });
       if (collected === TOTAL_SUPPLIES) {
         playTone(850, 0.42, 0.13);
-        coordinates.textContent = "EXTRACTION OPEN";
+        coordinates.textContent = `${activeLevel.exitLabel.toUpperCase()} OPEN`;
       }
     }
   }
@@ -889,13 +1107,11 @@
       running = false;
       finished = true;
       playTone(82, 0.65, 0.17);
-      showMessage("The marsh takes you.", `You recovered ${collected} of ${TOTAL_SUPPLIES} caches and scored ${score} points in ${elapsedTime.textContent}. Take a breath and try again.`, "Try again", true);
+      showMessage("The marsh takes you.", `${activeLevel.name} ended with ${collected} of ${TOTAL_SUPPLIES} objectives recovered. Level score: ${score}. Campaign score: ${campaignScore + score}.`, "Restart campaign", true);
     } else if (collected === TOTAL_SUPPLIES && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40) {
-      running = false;
-      finished = true;
       score += 500;
       playTone(740, 0.55, 0.16);
-      showMessage("You made it out.", `All caches recovered. You scored ${score} points in ${elapsedTime.textContent}. Not bad for a day in the marsh.`, "Play again", true);
+      showVictoryScreen();
     }
     updateHud();
   }
@@ -1172,7 +1388,7 @@
     context.fillStyle = "#eef0b0";
     context.font = "9px monospace";
     context.textAlign = "center";
-    context.fillText("START", x + 7, y - 29);
+    context.fillText(activeLevel.startLabel, x + 7, y - 29);
   }
 
   function drawDangerRoute() {
@@ -1192,12 +1408,15 @@
     context.setLineDash([5, 7]);
     context.stroke();
     context.setLineDash([]);
-    context.fillStyle = "rgba(25, 32, 23, .86)";
-    context.fillRect(773, 270, 114, 13);
-    context.fillStyle = "#f0bd7d";
     context.font = "7px monospace";
+    const midpoint = DANGER_ROUTE_NODES[1];
+    const routeLabel = `${activeLevel.dangerLabel} · +75% DRAIN`;
+    const labelWidth = context.measureText(routeLabel).width + 8;
+    context.fillStyle = "rgba(25, 32, 23, .86)";
+    context.fillRect(midpoint.x - labelWidth / 2, midpoint.y - 30, labelWidth, 13);
+    context.fillStyle = "#f0bd7d";
     context.textAlign = "center";
-    context.fillText("GATOR CUT · +75% DRAIN", 830, 279);
+    context.fillText(routeLabel, midpoint.x, midpoint.y - 21);
     context.restore();
   }
 
@@ -1342,10 +1561,10 @@
     context.fillStyle = "#f3f0b4";
     context.font = "10px monospace";
     context.textAlign = "center";
-    context.fillText("EXTRACT", 0, -27);
+    context.fillText(activeLevel.exitLabel, 0, -27);
     context.fillStyle = "#e3e7c1";
     context.font = "7px monospace";
-    context.fillText(collected === TOTAL_SUPPLIES ? "OPEN" : "5 CACHES", 0, -15);
+    context.fillText(collected === TOTAL_SUPPLIES ? "OPEN" : `${TOTAL_SUPPLIES} ${activeLevel.supplyShortLabel}`, 0, -15);
     context.restore();
   }
 
@@ -1496,8 +1715,19 @@
       if (event.target === dialog) dialog.close();
     });
   });
-  startButton.addEventListener("click", begin);
-  restartButton.addEventListener("click", restart);
+  startButton.addEventListener("click", () => {
+    if (finished) {
+      restartExpedition();
+      begin();
+      return;
+    }
+    begin();
+  });
+  restartButton.addEventListener("click", restartExpedition);
+  victoryContinueButton.addEventListener("click", () => {
+    if (activeLevelIndex + 1 < LEVELS.length) advanceToNextLevel();
+    else restartExpedition();
+  });
 
   document.querySelectorAll("[data-direction]").forEach((button) => {
     button.addEventListener("pointerdown", (event) => {
@@ -1517,6 +1747,7 @@
   sprintButton.addEventListener("pointercancel", (event) => setTouchSprint(event, false));
   sprintButton.addEventListener("lostpointercapture", (event) => setTouchSprint(event, false));
 
-  createWorld();
+  loadLevel(0, false);
+  showMessage("Find your way out.", activeLevel.briefing, "Enter Level 1", true);
   resizeCanvas();
 })();

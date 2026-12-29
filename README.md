@@ -1,6 +1,6 @@
 # Swamp Survival
 
-A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. Explore a sunny forgotten swamp with a clear grassy route from the marked start to the exit, shallow water, animated reeds, drifting fog, and a layered pixel-art forest. No build step or dependencies are required.
+A small, responsive two-level top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. Explore the sunny Forgotten Swamp and the colder Drowned Causeway, each with its own objectives, route choices, and extraction point. No build step or dependencies are required.
 
 ## Run it
 
@@ -24,6 +24,9 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Watch the field score and bonus-find counter in the mission panel. Pickups play distinct generated tones when sound is enabled.
 - The green trail is the safer route. The marked Gator Cut offers the field kit but slows you by 10% and drains 75% more stamina. Three one-use rest markers restore up to 38 stamina and 12 condition (+100 points) after you stand still nearby for 1.5 seconds.
 - Collect all five supply caches to unlock the extraction beacon. Plan your route and save enough stamina and condition to reach it.
+- The campaign has two distinct levels: The Forgotten Swamp and The Drowned Causeway. Each has its own objective, map route, palette, supplies, and exit.
+- Completing Level 1 opens a victory score summary. Continue immediately or let the game automatically load and start Level 2 after seven seconds; condition and stamina carry forward.
+- The Level 2 tower requires all five signal cells. Completing it shows the final campaign score and lets you restart the expedition.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
 - Fallen logs and rocks use solid hitboxes; deep pools are impassable, while shallow water can be crossed.
 - Mud patches slow movement and increase stamina drain, so stay on the grassy trail when you can.
