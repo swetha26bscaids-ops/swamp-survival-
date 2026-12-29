@@ -18,22 +18,32 @@
   const startButton = document.querySelector("#start-button");
   const restartButton = document.querySelector("#restart-button");
   const healthValue = document.querySelector("#health-value");
-  const energyValue = document.querySelector("#energy-value");
   const healthMeter = document.querySelector("#health-meter");
-  const energyMeter = document.querySelector("#energy-meter");
   const supplyCount = document.querySelector("#supply-count");
   const elapsedTime = document.querySelector("#elapsed-time");
   const coordinates = document.querySelector("#coordinates");
+  const staminaValue = document.querySelector("#stamina-value");
+  const staminaMeter = document.querySelector("#stamina-meter");
+  const staminaStatus = document.querySelector("#stamina-status");
+  const sprintButton = document.querySelector("#sprint-toggle");
 
   const WORLD = { width: 1800, height: 1200 };
   const GOAL = { x: 1630, y: 1015 };
   const TOTAL_SUPPLIES = 5;
   const COLLISION_CELL_SIZE = 64;
+  const SPRINT_SPEED = 238;
+  const EXHAUSTED_SPEED = 78;
+  const WALK_STAMINA_DRAIN = 2.4;
+  const SPRINT_STAMINA_DRAIN = 18;
+  const STAMINA_RECOVERY_RATE = 22;
+  const STAMINA_REST_DELAY = 0.85;
+  const EXHAUSTION_RECOVERY_THRESHOLD = 20;
   const keys = new Set();
   const heldDirections = new Set();
   const player = {
-    x: 145, y: 150, vx: 0, vy: 0, radius: 13, speed: 184, health: 100, energy: 100,
-    facing: "down", walkPhase: 0, walking: false,
+    x: 145, y: 150, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
+    facing: "down", walkPhase: 0, walking: false, sprinting: false, exhausted: false,
+    inputActive: false, recoveryDelay: 0,
   };
   const camera = { x: 0, y: 0 };
   const supplies = [];
@@ -57,6 +67,7 @@
   let soundEnabled = true;
   let audioContext = null;
   let audioMaster = null;
+  let touchSprinting = false;
 
   let seed = 907;
   function random() {
@@ -257,10 +268,16 @@
     player.vx = 0;
     player.vy = 0;
     player.health = 100;
-    player.energy = 100;
+    player.stamina = 100;
     player.facing = "down";
     player.walkPhase = 0;
     player.walking = false;
+    player.sprinting = false;
+    player.exhausted = false;
+    player.inputActive = false;
+    player.recoveryDelay = 0;
+    touchSprinting = false;
+    sprintButton.setAttribute("aria-pressed", "false");
     collected = 0;
     elapsed = 0;
     damageCooldown = 0;
@@ -271,7 +288,7 @@
       enemy.y = 170 + (index * 113) % 830;
     });
     updateHud();
-    showMessage("Find your way out.", "Collect all 5 supply caches and reach the beacon. Watch your energy — the swamp takes its toll.", "Enter the marsh", true);
+    showMessage("Find your way out.", "Collect all 5 supply caches and reach the beacon. Sprint carefully and rest to recover your stamina.", "Enter the marsh", true);
     render();
   }
 
@@ -348,13 +365,29 @@
 
   function updateHud() {
     const health = Math.max(0, Math.round(player.health));
-    const energy = Math.max(0, Math.round(player.energy));
+    const stamina = Math.max(0, Math.round(player.stamina));
     healthValue.textContent = `${health}%`;
-    energyValue.textContent = `${energy}%`;
+    staminaValue.textContent = `${stamina}%`;
     healthMeter.style.width = `${health}%`;
-    energyMeter.style.width = `${energy}%`;
+    staminaMeter.style.width = `${stamina}%`;
+    staminaMeter.parentElement.setAttribute("aria-valuenow", String(stamina));
     healthMeter.style.backgroundColor = health < 30 ? "#e98268" : "#c4ee76";
-    energyMeter.style.backgroundColor = energy < 25 ? "#e9ab65" : "#80b4a0";
+    staminaMeter.style.backgroundColor = stamina < 25 ? "#e98268" : stamina < 55 ? "#e9b46b" : "#80b4a0";
+    let staminaMessage;
+    if (player.exhausted) {
+      staminaMessage = "EXHAUSTED — REST TO RECOVER";
+    } else if (player.sprinting) {
+      staminaMessage = "SPRINTING — STAMINA DRAINING";
+    } else if (stamina < 25) {
+      staminaMessage = "LOW STAMINA — REST SOON";
+    } else if (player.walking) {
+      staminaMessage = "WALKING";
+    } else if (stamina < 100) {
+      staminaMessage = player.recoveryDelay > 0 ? "CATCHING YOUR BREATH" : "RESTING — RECOVERING";
+    } else {
+      staminaMessage = "READY — HOLD SHIFT TO SPRINT";
+    }
+    if (staminaStatus.textContent !== staminaMessage) staminaStatus.textContent = staminaMessage;
     supplyCount.textContent = String(collected);
     const minute = Math.floor(elapsed / 60).toString().padStart(2, "0");
     const second = Math.floor(elapsed % 60).toString().padStart(2, "0");
@@ -398,6 +431,7 @@
       - Number(keys.has("ArrowUp") || keys.has("w") || keys.has("W") || heldDirections.has("up"));
 
     const magnitude = Math.hypot(horizontal, vertical);
+    player.inputActive = magnitude > 0;
     if (magnitude > 0) {
       horizontal /= magnitude;
       vertical /= magnitude;
@@ -406,9 +440,11 @@
         : (vertical > 0 ? "down" : "up");
     }
 
-    const exertion = player.energy > 0 ? 1 : 0.7;
-    const targetX = horizontal * player.speed * exertion;
-    const targetY = vertical * player.speed * exertion;
+    const wantsSprint = magnitude > 0 && (keys.has("Shift") || touchSprinting)
+      && player.stamina > 0 && !player.exhausted;
+    const targetSpeed = player.exhausted ? EXHAUSTED_SPEED : wantsSprint ? SPRINT_SPEED : player.speed;
+    const targetX = horizontal * targetSpeed;
+    const targetY = vertical * targetSpeed;
     const acceleration = (magnitude > 0 ? 900 : 1250) * delta;
     player.vx = approach(player.vx, targetX, acceleration);
     player.vy = approach(player.vy, targetY, acceleration);
@@ -431,6 +467,7 @@
 
     const distance = Math.hypot(player.x - startX, player.y - startY);
     player.walking = distance > 0.1;
+    player.sprinting = wantsSprint && player.walking;
     if (player.walking) player.walkPhase += distance / 17;
     return distance;
   }
@@ -464,7 +501,8 @@
       if (supply.found || Math.hypot(player.x - supply.x, player.y - supply.y) > 27) continue;
       supply.found = true;
       collected++;
-      player.energy = Math.min(100, player.energy + 16);
+      player.stamina = Math.min(100, player.stamina + 20);
+      if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       playTone(620, 0.24, 0.16);
       if (collected === TOTAL_SUPPLIES) {
         playTone(850, 0.42, 0.13);
@@ -478,9 +516,21 @@
     damageCooldown = Math.max(0, damageCooldown - delta);
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
-      player.energy = Math.max(0, player.energy - delta * 0.72);
+      player.recoveryDelay = STAMINA_REST_DELAY;
+      const drain = player.sprinting ? SPRINT_STAMINA_DRAIN : WALK_STAMINA_DRAIN;
+      player.stamina = Math.max(0, player.stamina - delta * drain);
+      if (player.stamina === 0) {
+        player.exhausted = true;
+        player.sprinting = false;
+      }
+    } else if (player.inputActive) {
+      player.recoveryDelay = STAMINA_REST_DELAY;
     } else {
-      player.energy = Math.min(100, player.energy + delta * 0.32);
+      player.recoveryDelay = Math.max(0, player.recoveryDelay - delta);
+      if (player.recoveryDelay === 0) {
+        player.stamina = Math.min(100, player.stamina + delta * STAMINA_RECOVERY_RATE);
+        if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
+      }
     }
     updateEnemies(delta);
     collectSupplies();
@@ -826,6 +876,12 @@
     event.preventDefault();
   }
 
+  function setTouchSprint(event, pressed) {
+    touchSprinting = pressed;
+    sprintButton.setAttribute("aria-pressed", String(pressed));
+    event.preventDefault();
+  }
+
   document.addEventListener("keydown", (event) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
     if (!mainMenu.hidden) return;
@@ -833,7 +889,12 @@
     keys.add(event.key);
   });
   document.addEventListener("keyup", (event) => keys.delete(event.key));
-  window.addEventListener("blur", () => { keys.clear(); heldDirections.clear(); });
+  window.addEventListener("blur", () => {
+    keys.clear();
+    heldDirections.clear();
+    touchSprinting = false;
+    sprintButton.setAttribute("aria-pressed", "false");
+  });
   window.addEventListener("resize", resizeCanvas);
   menuStartButton.addEventListener("click", () => {
     mainMenu.hidden = true;
@@ -866,6 +927,14 @@
     button.addEventListener("pointercancel", (event) => setDirection(event, false));
     button.addEventListener("lostpointercapture", (event) => setDirection(event, false));
   });
+
+  sprintButton.addEventListener("pointerdown", (event) => {
+    sprintButton.setPointerCapture(event.pointerId);
+    setTouchSprint(event, true);
+  });
+  sprintButton.addEventListener("pointerup", (event) => setTouchSprint(event, false));
+  sprintButton.addEventListener("pointercancel", (event) => setTouchSprint(event, false));
+  sprintButton.addEventListener("lostpointercapture", (event) => setTouchSprint(event, false));
 
   createWorld();
   resizeCanvas();

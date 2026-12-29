@@ -17,6 +17,9 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 
 - Press **Enter the marsh** to begin.
 - Move with **WASD** or the **arrow keys**. On a touch screen, use the on-screen direction buttons.
+- Hold **Shift** (or the touch sprint button) to sprint. Sprinting drains stamina quickly; walking drains it slowly.
+- Stop moving to rest. After a short breath-catching delay, stamina recovers; reaching zero causes exhaustion and slows you until you recover.
+- Balance: walking drains 2.4 stamina/sec, sprinting 18/sec, and resting restores 22/sec after a 0.85-second delay. Exhaustion clears at 20 stamina; supply caches restore 20.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
 - Find all five glowing supply caches to unlock the rescue beacon.
 - Avoid the bog stalkers and reach the beacon before your condition runs out.
