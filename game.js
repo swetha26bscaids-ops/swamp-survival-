@@ -111,7 +111,7 @@
       name: "The Midnight Marsh",
       location: "MIDNIGHT MARSH",
       objective: "Recover five signal cells to activate the tower. Follow the raised causeway or take the costly Gator Cut, then reach the tower.",
-      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over; follow the causeway, use the field kit, and watch for glowing mushrooms in the fog.",
+      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over; watch the currents, drifting debris, and creatures moving through the fog.",
       supplyLabel: "SIGNAL CELLS",
       supplyShortLabel: "CELLS",
       supplyLegend: "SIGNAL CELL",
@@ -171,6 +171,13 @@
           barrier: { x: 1430, y: 314, angle: 0.96, length: 112, width: 22 },
         },
       ],
+      waterCurrents: [
+        { id: "gator-run", label: "GATOR RUN", x: 800, y: 840, rx: 74, ry: 34, angle: 0.44, flowX: 0.91, flowY: 0.42, strength: 48, staminaDrain: 8 },
+        { id: "reed-channel", label: "REED CHANNEL", x: 1070, y: 460, rx: 64, ry: 27, angle: -0.52, flowX: 0.82, flowY: -0.57, strength: 42, staminaDrain: 7 },
+        { id: "tower-undertow", label: "TOWER UNDERTOW", x: 1390, y: 340, rx: 68, ry: 29, angle: -0.62, flowX: -0.83, flowY: 0.56, strength: 50, staminaDrain: 9 },
+      ],
+      floatingObstacleCount: 8,
+      waterCreatureCount: 6,
       enemyCount: 10,
       ambientParticleCount: 48,
       mushroomCount: 48,
@@ -240,6 +247,10 @@
   let TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
   const DANGER_ROUTE_STAMINA_FACTOR = 1.75;
   const DANGER_ROUTE_SPEED_FACTOR = 0.9;
+  const CURRENT_SPEED_FACTOR = 0.78;
+  const FLOATING_OBSTACLE_STAMINA_PENALTY = 8;
+  const WATER_CREATURE_STAMINA_PENALTY = 16;
+  const WATER_CREATURE_HEALTH_PENALTY = 6;
   const RECOVERY_HOLD_TIME = 1.5;
   const AUTO_ADVANCE_SECONDS = 7;
   const COLLISION_CELL_SIZE = 64;
@@ -258,6 +269,7 @@
     x: START.x, y: START.y, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
     facing: "down", walkPhase: 0, walking: false, sprinting: false, exhausted: false,
     inputActive: false, recoveryDelay: 0, inMud: false, onDangerRoute: false, atRecoveryPoint: false,
+    currentZone: null,
   };
   const camera = { x: 0, y: 0 };
   const supplies = [];
@@ -268,6 +280,9 @@
   const burstParticles = [];
   const mushroomClusters = [];
   const worldSwitches = [];
+  const waterCurrents = [];
+  const floatingObstacles = [];
+  const waterCreatures = [];
   const enemies = [];
   const pools = [];
   const trees = [];
@@ -330,6 +345,25 @@
       && distanceToPath(x, y, ROUTE_NODES) > 48;
   }
 
+  function randomCurrentPosition(current, span) {
+    const angle = random() * Math.PI * 2;
+    const radius = Math.sqrt(random()) * span;
+    const localX = Math.cos(angle) * current.rx * radius;
+    const localY = Math.sin(angle) * current.ry * radius;
+    const cosine = Math.cos(current.angle);
+    const sine = Math.sin(current.angle);
+    return {
+      x: current.x + localX * cosine - localY * sine,
+      y: current.y + localX * sine + localY * cosine,
+    };
+  }
+
+  function isNearRewardOrSwitch(x, y, clearance) {
+    return supplies.some((supply) => Math.hypot(x - supply.x, y - supply.y) < clearance)
+      || collectibles.some((pickup) => Math.hypot(x - pickup.x, y - pickup.y) < clearance)
+      || worldSwitches.some((worldSwitch) => Math.hypot(x - worldSwitch.x, y - worldSwitch.y) < clearance);
+  }
+
   function createWorld() {
     for (const definition of activeLevel.switches || []) {
       worldSwitches.push({ ...definition, activated: false });
@@ -378,6 +412,21 @@
       });
     }
 
+    for (const definition of activeLevel.waterCurrents || []) {
+      const current = { ...definition, phase: random() * Math.PI * 2 };
+      waterCurrents.push(current);
+      pools.push({
+        x: current.x,
+        y: current.y,
+        rx: current.rx,
+        ry: current.ry,
+        depth: false,
+        rotation: current.angle,
+        phase: current.phase,
+        currentId: current.id,
+      });
+    }
+
     for (const worldSwitch of worldSwitches) {
       if (worldSwitch.type !== "bridge") continue;
       pools.push({
@@ -389,6 +438,50 @@
         rotation: worldSwitch.barrier.angle,
         phase: random() * Math.PI * 2,
         bridgeId: worldSwitch.id,
+      });
+    }
+
+    for (let index = 0; index < activeLevel.floatingObstacleCount; index++) {
+      const current = waterCurrents[index % waterCurrents.length];
+      let position = randomCurrentPosition(current, 0.58);
+      for (let attempt = 0; attempt < 16 && isNearRewardOrSwitch(position.x, position.y, 36); attempt++) {
+        position = randomCurrentPosition(current, 0.58);
+      }
+      const speed = 9 + random() * 9;
+      const vx = current.flowX * speed;
+      const vy = current.flowY * speed;
+      floatingObstacles.push({
+        ...position,
+        vx,
+        vy,
+        angle: Math.atan2(vy, vx),
+        length: 28 + random() * 18,
+        width: 9 + random() * 4,
+        phase: random() * Math.PI * 2,
+        currentId: current.id,
+        contactCooldown: 0,
+      });
+    }
+
+    for (let index = 0; index < activeLevel.waterCreatureCount; index++) {
+      const current = waterCurrents[index % waterCurrents.length];
+      let position = randomCurrentPosition(current, 0.56);
+      for (let attempt = 0; attempt < 16 && isNearRewardOrSwitch(position.x, position.y, 30); attempt++) {
+        position = randomCurrentPosition(current, 0.56);
+      }
+      const speed = 13 + random() * 10;
+      const vx = current.flowX * speed;
+      const vy = current.flowY * speed;
+      waterCreatures.push({
+        ...position,
+        vx,
+        vy,
+        angle: Math.atan2(vy, vx),
+        speed,
+        radius: 11 + random() * 4,
+        phase: random() * Math.PI * 2,
+        currentId: current.id,
+        contactCooldown: 0,
       });
     }
 
@@ -514,7 +607,7 @@
   }
 
   function clearLevelWorld() {
-    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, worldSwitches, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, worldSwitches, waterCurrents, floatingObstacles, waterCreatures, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
       entities.length = 0;
     }
     collisionGrid.clear();
@@ -571,6 +664,7 @@
     player.recoveryDelay = 0;
     player.inMud = false;
     player.onDangerRoute = false;
+    player.currentZone = null;
     player.atRecoveryPoint = false;
     interactionPressed = false;
     touchSprinting = false;
@@ -1021,6 +1115,8 @@
       staminaMessage = "EXHAUSTED — REST TO RECOVER";
     } else if (player.atRecoveryPoint) {
       staminaMessage = "REST MARKER — HOLD STILL TO RECOVER";
+    } else if (player.currentZone) {
+      staminaMessage = `${player.currentZone.label} — ${player.currentZone.staminaDrain} STAMINA/SEC`;
     } else if (player.onDangerRoute) {
       staminaMessage = "GATOR CUT — STAMINA DRAIN +75%";
     } else if (player.inMud && player.sprinting) {
@@ -1063,12 +1159,50 @@
     return Math.max(value - amount, target);
   }
 
+  function applyStaminaPenalty(amount) {
+    player.stamina = Math.max(0, player.stamina - amount);
+    player.recoveryDelay = STAMINA_REST_DELAY;
+    if (player.stamina === 0) {
+      player.exhausted = true;
+      player.sprinting = false;
+    }
+  }
+
   function isInMud(x, y) {
     return mudPatches.some((patch) => {
       const dx = (x - patch.x) / patch.rx;
       const dy = (y - patch.y) / patch.ry;
       return dx * dx + dy * dy <= 1;
     });
+  }
+
+  function getWaterCurrentAt(x, y) {
+    for (const current of waterCurrents) {
+      const cosine = Math.cos(current.angle);
+      const sine = Math.sin(current.angle);
+      const dx = x - current.x;
+      const dy = y - current.y;
+      const localX = dx * cosine + dy * sine;
+      const localY = -dx * sine + dy * cosine;
+      if ((localX * localX) / (current.rx * current.rx) + (localY * localY) / (current.ry * current.ry) <= 1) {
+        return current;
+      }
+    }
+    return null;
+  }
+
+  function getWaterCurrentById(id) {
+    return waterCurrents.find((current) => current.id === id);
+  }
+
+  function pointWithinCapsule(x, y, x1, y1, x2, y2, radius) {
+    const segmentX = x2 - x1;
+    const segmentY = y2 - y1;
+    const lengthSquared = segmentX * segmentX + segmentY * segmentY;
+    const projection = Math.max(0, Math.min(1, ((x - x1) * segmentX + (y - y1) * segmentY) / lengthSquared));
+    const dx = x - (x1 + projection * segmentX);
+    const dy = y - (y1 + projection * segmentY);
+    return dx * dx + dy * dy < radius * radius;
   }
 
   function collidesAt(x, y) {
@@ -1101,18 +1235,30 @@
       if (Math.hypot(localX - closestX, localY - closestY) <= player.radius) return true;
     }
 
+    for (const obstacle of floatingObstacles) {
+      const halfLength = obstacle.length / 2;
+      const halfX = Math.cos(obstacle.angle) * halfLength;
+      const halfY = Math.sin(obstacle.angle) * halfLength;
+      if (pointWithinCapsule(
+        x,
+        y,
+        obstacle.x - halfX,
+        obstacle.y - halfY,
+        obstacle.x + halfX,
+        obstacle.y + halfY,
+        player.radius + obstacle.width / 2,
+      )) return true;
+    }
+
     for (const worldSwitch of worldSwitches) {
       if (worldSwitch.activated || worldSwitch.type === "bridge") continue;
       const { x: barrierX, y: barrierY, angle, length, width } = worldSwitch.barrier;
       const halfLength = length / 2;
       const x1 = barrierX - Math.cos(angle) * halfLength;
       const y1 = barrierY - Math.sin(angle) * halfLength;
-      const segmentX = Math.cos(angle) * length;
-      const segmentY = Math.sin(angle) * length;
-      const projection = Math.max(0, Math.min(1, ((x - x1) * segmentX + (y - y1) * segmentY) / (length * length)));
-      const dx = x - (x1 + projection * segmentX);
-      const dy = y - (y1 + projection * segmentY);
-      if (dx * dx + dy * dy < (player.radius + width / 2) ** 2) return true;
+      const x2 = barrierX + Math.cos(angle) * halfLength;
+      const y2 = barrierY + Math.sin(angle) * halfLength;
+      if (pointWithinCapsule(x, y, x1, y1, x2, y2, player.radius + width / 2)) return true;
     }
 
     const cellX = Math.floor(x / COLLISION_CELL_SIZE);
@@ -1162,11 +1308,15 @@
       && player.stamina > 0 && !player.exhausted;
     player.inMud = isInMud(player.x, player.y);
     player.onDangerRoute = isOnDangerRoute(player.x, player.y);
+    player.currentZone = getWaterCurrentAt(player.x, player.y);
     const terrainFactor = (player.inMud ? MUD_SPEED_FACTOR : 1)
-      * (player.onDangerRoute ? DANGER_ROUTE_SPEED_FACTOR : 1);
+      * (player.onDangerRoute ? DANGER_ROUTE_SPEED_FACTOR : 1)
+      * (player.currentZone ? CURRENT_SPEED_FACTOR : 1);
     const targetSpeed = (player.exhausted ? EXHAUSTED_SPEED : wantsSprint ? SPRINT_SPEED : player.speed) * terrainFactor;
-    const targetX = horizontal * targetSpeed;
-    const targetY = vertical * targetSpeed;
+    const currentX = player.currentZone ? player.currentZone.flowX * player.currentZone.strength : 0;
+    const currentY = player.currentZone ? player.currentZone.flowY * player.currentZone.strength : 0;
+    const targetX = horizontal * targetSpeed + currentX;
+    const targetY = vertical * targetSpeed + currentY;
     const acceleration = (magnitude > 0 ? 900 : 1250) * delta;
     player.vx = approach(player.vx, targetX, acceleration);
     player.vy = approach(player.vy, targetY, acceleration);
@@ -1190,6 +1340,7 @@
     const wasOnDangerRoute = player.onDangerRoute;
     player.onDangerRoute = isOnDangerRoute(player.x, player.y);
     if (!wasOnDangerRoute && player.onDangerRoute) playTone(235, 0.13, 0.055, "triangle");
+    player.currentZone = getWaterCurrentAt(player.x, player.y);
 
     const distance = Math.hypot(player.x - startX, player.y - startY);
     player.walking = distance > 0.1;
@@ -1221,6 +1372,84 @@
         playTone(145, 0.16, 0.13, "triangle");
         playTone(82, 0.22, 0.09, "sawtooth", 0.045);
         spawnParticleBurst(player.x, player.y, "#e5a078", 12);
+      }
+    }
+  }
+
+  function updateWaterHazards(delta) {
+    for (const obstacle of floatingObstacles) {
+      const current = getWaterCurrentById(obstacle.currentId);
+      if (!current) continue;
+      obstacle.contactCooldown = Math.max(0, obstacle.contactCooldown - delta);
+      obstacle.phase = (obstacle.phase || 0) + delta * 1.4;
+      const sway = Math.sin(obstacle.phase) * 5;
+      const oldX = obstacle.x;
+      const oldY = obstacle.y;
+      obstacle.x += obstacle.vx * delta - current.flowY * sway * delta;
+      obstacle.y += obstacle.vy * delta + current.flowX * sway * delta;
+      const localX = (obstacle.x - current.x) * Math.cos(current.angle)
+        + (obstacle.y - current.y) * Math.sin(current.angle);
+      const localY = -(obstacle.x - current.x) * Math.sin(current.angle)
+        + (obstacle.y - current.y) * Math.cos(current.angle);
+      const outside = (localX * localX) / (current.rx * current.rx) + (localY * localY) / (current.ry * current.ry) > 0.82;
+      if (outside) {
+        obstacle.x = oldX;
+        obstacle.y = oldY;
+        obstacle.vx *= -1;
+        obstacle.vy *= -1;
+      }
+      obstacle.angle = Math.atan2(obstacle.vy, obstacle.vx);
+
+      const halfLength = obstacle.length / 2;
+      const halfX = Math.cos(obstacle.angle) * halfLength;
+      const halfY = Math.sin(obstacle.angle) * halfLength;
+      if (obstacle.contactCooldown === 0 && pointWithinCapsule(
+        player.x,
+        player.y,
+        obstacle.x - halfX,
+        obstacle.y - halfY,
+        obstacle.x + halfX,
+        obstacle.y + halfY,
+        player.radius + obstacle.width / 2 + 2,
+      )) {
+        obstacle.contactCooldown = 0.8;
+        applyStaminaPenalty(FLOATING_OBSTACLE_STAMINA_PENALTY);
+        playTone(190, 0.12, 0.07, "triangle");
+        spawnParticleBurst(player.x, player.y, "#92c5d6", 6);
+      }
+    }
+
+    for (const creature of waterCreatures) {
+      const current = getWaterCurrentById(creature.currentId);
+      if (!current) continue;
+      creature.contactCooldown = Math.max(0, creature.contactCooldown - delta);
+      creature.phase += delta * 2.2;
+      const sway = Math.sin(creature.phase) * 7;
+      const oldX = creature.x;
+      const oldY = creature.y;
+      creature.x += creature.vx * delta - current.flowY * sway * delta;
+      creature.y += creature.vy * delta + current.flowX * sway * delta;
+      const localX = (creature.x - current.x) * Math.cos(current.angle)
+        + (creature.y - current.y) * Math.sin(current.angle);
+      const localY = -(creature.x - current.x) * Math.sin(current.angle)
+        + (creature.y - current.y) * Math.cos(current.angle);
+      const outside = (localX * localX) / (current.rx * current.rx) + (localY * localY) / (current.ry * current.ry) > 0.78;
+      if (outside) {
+        creature.x = oldX;
+        creature.y = oldY;
+        creature.vx *= -1;
+        creature.vy *= -1;
+      }
+      creature.angle = Math.atan2(creature.vy, creature.vx);
+
+      if (creature.contactCooldown === 0
+        && Math.hypot(player.x - creature.x, player.y - creature.y) < player.radius + creature.radius) {
+        creature.contactCooldown = 1.1;
+        applyStaminaPenalty(WATER_CREATURE_STAMINA_PENALTY);
+        player.health = Math.max(0, player.health - WATER_CREATURE_HEALTH_PENALTY);
+        damageCooldown = Math.max(damageCooldown, 0.55);
+        playTone(125, 0.18, 0.1, "sawtooth");
+        spawnParticleBurst(player.x, player.y, "#74d7ce", 10);
       }
     }
   }
@@ -1340,17 +1569,23 @@
       particle.vx *= Math.pow(0.94, delta * 60);
     }
     interactWithNearbySwitch();
+    updateWaterHazards(delta);
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
       player.recoveryDelay = STAMINA_REST_DELAY;
       const drain = (player.sprinting ? SPRINT_STAMINA_DRAIN : WALK_STAMINA_DRAIN)
         * (player.inMud ? MUD_STAMINA_FACTOR : 1)
-        * (player.onDangerRoute ? DANGER_ROUTE_STAMINA_FACTOR : 1);
+        * (player.onDangerRoute ? DANGER_ROUTE_STAMINA_FACTOR : 1)
+        + (player.currentZone ? player.currentZone.staminaDrain : 0);
       player.stamina = Math.max(0, player.stamina - delta * drain);
       if (player.stamina === 0) {
         player.exhausted = true;
         player.sprinting = false;
       }
+    } else if (player.currentZone) {
+      player.recoveryDelay = STAMINA_REST_DELAY;
+      player.stamina = Math.max(0, player.stamina - delta * player.currentZone.staminaDrain);
+      if (player.stamina === 0) player.exhausted = true;
     } else if (player.inputActive) {
       player.recoveryDelay = STAMINA_REST_DELAY;
     } else {
@@ -1439,6 +1674,8 @@
       context.restore();
     }
 
+    drawCurrentIndicators(time);
+
     for (const patch of mudPatches) {
       if (!isVisible(patch.x, patch.y, patch.rx)) continue;
       const bubble = Math.sin(time * 1.25 + patch.phase);
@@ -1450,6 +1687,83 @@
         context.fillStyle = activeLevel.night ? "rgba(21, 33, 54, .82)" : "rgba(39, 39, 27, .72)";
         context.fillRect(x + 3, y + 2, 5, 2);
       }
+    }
+  }
+
+  function drawCurrentIndicators(time) {
+    for (const current of waterCurrents) {
+      if (!isVisible(current.x, current.y, current.rx + 18)) continue;
+      const direction = Math.atan2(current.flowY, current.flowX);
+      context.save();
+      context.translate(current.x, current.y);
+      context.rotate(direction);
+      context.globalAlpha = 0.48 + Math.sin(time * 2.4 + current.phase) * 0.12;
+      context.strokeStyle = activeLevel.night ? "#8de1ee" : "#b8e4ba";
+      context.fillStyle = context.strokeStyle;
+      context.lineWidth = 2;
+      for (let streak = 0; streak < 3; streak++) {
+        const x = ((time * 24 + streak * 28 + current.phase * 9) % 70) - 35;
+        const y = (streak - 1) * 12;
+        context.beginPath();
+        context.moveTo(x - 18, y);
+        context.lineTo(x + 10, y);
+        context.lineTo(x + 4, y - 5);
+        context.moveTo(x + 10, y);
+        context.lineTo(x + 4, y + 5);
+        context.stroke();
+      }
+      context.restore();
+    }
+  }
+
+  function drawWaterHazards(time) {
+    for (const obstacle of floatingObstacles) {
+      if (!isVisible(obstacle.x, obstacle.y, obstacle.length + 12)) continue;
+      const bob = Math.sin(time * 2 + obstacle.phase) * 1.5;
+      context.save();
+      context.translate(Math.round(obstacle.x), Math.round(obstacle.y + bob));
+      context.rotate(obstacle.angle);
+      context.fillStyle = "rgba(2, 8, 18, .65)";
+      context.fillRect(-obstacle.length / 2 + 3, -obstacle.width / 2 + 5, obstacle.length, obstacle.width);
+      context.fillStyle = activeLevel.night ? "#29364b" : "#514a37";
+      context.fillRect(-obstacle.length / 2, -obstacle.width / 2, obstacle.length, obstacle.width);
+      context.fillStyle = activeLevel.night ? "#62728a" : "#827352";
+      context.fillRect(-obstacle.length / 2 + 4, -obstacle.width / 2 + 2, obstacle.length - 8, Math.max(2, obstacle.width * 0.34));
+      context.fillStyle = activeLevel.night ? "#8fc7d1" : "#9c9872";
+      context.fillRect(-obstacle.length / 2 + 5, obstacle.width / 2 - 3, obstacle.length - 10, 2);
+      context.restore();
+    }
+
+    for (const creature of waterCreatures) {
+      if (!isVisible(creature.x, creature.y, creature.radius + 14)) continue;
+      const ripple = 0.55 + Math.sin(time * 4 + creature.phase) * 0.24;
+      const bob = Math.sin(time * 3 + creature.phase) * 2;
+      context.save();
+      context.globalAlpha = ripple;
+      context.strokeStyle = activeLevel.night ? "rgba(117, 219, 224, .8)" : "rgba(155, 218, 183, .7)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.ellipse(creature.x, creature.y + 3, creature.radius + 7, creature.radius * 0.55, 0, 0, Math.PI * 2);
+      context.stroke();
+      context.translate(Math.round(creature.x), Math.round(creature.y + bob));
+      context.rotate(creature.angle);
+      context.fillStyle = activeLevel.night ? "#1e5865" : "#315c50";
+      context.beginPath();
+      context.moveTo(creature.radius + 5, 0);
+      context.lineTo(creature.radius - 3, -creature.radius * 0.62);
+      context.lineTo(-creature.radius + 1, -creature.radius * 0.48);
+      context.lineTo(-creature.radius - 5, 0);
+      context.lineTo(-creature.radius + 1, creature.radius * 0.48);
+      context.lineTo(creature.radius - 3, creature.radius * 0.62);
+      context.closePath();
+      context.fill();
+      context.fillStyle = activeLevel.night ? "#9af0dc" : "#d7d889";
+      context.fillRect(creature.radius - 1, -3, 3, 3);
+      context.fillRect(creature.radius - 1, 2, 3, 3);
+      context.fillStyle = "#071421";
+      context.fillRect(creature.radius, -2, 1, 1);
+      context.fillRect(creature.radius, 3, 1, 1);
+      context.restore();
     }
   }
 
@@ -2160,6 +2474,7 @@
     if (activeLevel.night) drawNightShadows();
     else drawSunlight(time / 1000);
     drawWorldDetails(time / 1000);
+    drawWaterHazards(time / 1000);
     if (activeLevel.night) drawNightAtmosphere(time / 1000);
     drawFog(time / 1000);
     drawAmbientParticles(time / 1000);
