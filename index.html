@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101713">
+    <meta name="description" content="Find supplies, outlast the swamp, and make it to the rescue beacon in this little canvas survival game.">
+    <title>Swamp Survival</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Swamp Survival home">
+          <span class="wordmark-icon" aria-hidden="true">✳</span>
+          <span>FIELD NOTES <span class="wordmark-divider">/</span> 07</span>
+        </a>
+        <span class="topbar-label"><span class="live-dot"></span> FIELD OPERATION</span>
+      </header>
+
+      <section class="game-layout" aria-label="Swamp Survival game">
+        <aside class="mission-panel">
+          <p class="eyebrow">THE BLACKWATER EXPANSE</p>
+          <h1>Swamp<br>Survival<span class="title-period">.</span></h1>
+          <p class="intro">The radio is dead. The beacon is still out there. Keep moving, keep breathing.</p>
+
+          <div class="objective">
+            <p class="section-label">YOUR OBJECTIVE</p>
+            <div class="objective-row">
+              <span class="objective-icon" aria-hidden="true">⌖</span>
+              <p>Find <strong>5 supply caches</strong>, then reach the rescue beacon.</p>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-heading"><span>CONDITION</span><span id="health-value">100%</span></div>
+              <div class="meter"><span id="health-meter" class="meter-fill health-fill"></span></div>
+            </div>
+            <div class="stat">
+              <div class="stat-heading"><span>ENERGY</span><span id="energy-value">100%</span></div>
+              <div class="meter"><span id="energy-meter" class="meter-fill energy-fill"></span></div>
+            </div>
+          </div>
+
+          <div class="inventory">
+            <span class="section-label">SUPPLIES RECOVERED</span>
+            <span class="inventory-count"><span id="supply-count">0</span><span class="inventory-total"> / 5</span></span>
+          </div>
+
+          <div class="mission-footer">
+            <span>ELAPSED</span>
+            <time id="elapsed-time">00:00</time>
+          </div>
+        </aside>
+
+        <section class="play-panel" aria-label="Game field">
+          <div class="play-toolbar">
+            <div class="location"><span class="location-pin" aria-hidden="true">⌖</span><span>BLACKWATER MARSH</span></div>
+            <span class="coordinates" id="coordinates">SECTOR A1</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="game-canvas" aria-label="Top-down view of the swamp. Move with WASD or arrow keys, collect five supply caches, and reach the rescue beacon."></canvas>
+            <div class="game-message" id="game-message" role="status" aria-live="polite">
+              <span class="message-kicker">FIELD BRIEFING</span>
+              <h2 id="message-title">Find your way out.</h2>
+              <p id="message-copy">Collect all 5 supply caches and reach the beacon. Watch your energy — the swamp takes its toll.</p>
+              <button class="primary-button" id="start-button" type="button">Enter the marsh <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div class="play-footer">
+            <div class="legend">
+              <span><i class="legend-dot supply-dot"></i> SUPPLY CACHE</span>
+              <span><i class="legend-dot threat-dot"></i> BOG STALKER</span>
+              <span><i class="legend-dot beacon-dot"></i> RESCUE BEACON</span>
+            </div>
+            <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">↻ <span>RESTART</span></button>
+          </div>
+          <div class="touch-controls" aria-label="Touch movement controls">
+            <button type="button" data-direction="up" aria-label="Move up">↑</button>
+            <div class="touch-row">
+              <button type="button" data-direction="left" aria-label="Move left">←</button>
+              <button type="button" data-direction="down" aria-label="Move down">↓</button>
+              <button type="button" data-direction="right" aria-label="Move right">→</button>
+            </div>
+          </div>
+          <p class="controls-hint">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR ARROW KEYS <span>•</span> COLLECT THE GLOWING CACHES</p>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span>NO SIGNAL. NO SHORTCUTS. JUST KEEP GOING.</span>
+        <span>AN HTML5 CANVAS FIELD EXERCISE</span>
+      </footer>
+    </main>
+  </body>
+</html>
