@@ -111,7 +111,7 @@
       name: "The Midnight Marsh",
       location: "MIDNIGHT MARSH",
       objective: "Recover five signal cells to activate the tower. Follow the raised causeway or take the costly Gator Cut, then reach the tower.",
-      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over; watch the currents, drifting debris, and creatures moving through the fog.",
+      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over, but your stamina reserve is capped at 80. Rest markers are scarce, and every relay costs 18 stamina; plan your route and timing.",
       supplyLabel: "SIGNAL CELLS",
       supplyShortLabel: "CELLS",
       supplyLegend: "SIGNAL CELL",
@@ -120,6 +120,8 @@
       exitLabel: "TOWER",
       dangerLabel: "GATOR CUT",
       night: true,
+      staminaCapacity: 80,
+      switchActivationCost: 18,
       world: { width: 1800, height: 1200 },
       start: { x: 145, y: 1050 },
       goal: { x: 1630, y: 130 },
@@ -130,15 +132,13 @@
       fieldPickups: [
         { x: 260, y: 990, type: "berry" }, { x: 330, y: 945, type: "ration" },
         { x: 480, y: 870, type: "medkit" }, { x: 570, y: 830, type: "berry" },
-        { x: 710, y: 730, type: "ration" }, { x: 850, y: 680, type: "berry" },
-        { x: 875, y: 590, type: "medkit" }, { x: 1030, y: 570, type: "ration" },
-        { x: 1140, y: 510, type: "berry" }, { x: 1285, y: 430, type: "medkit" },
-        { x: 1370, y: 365, type: "berry" }, { x: 1420, y: 325, type: "ration" },
-        { x: 1500, y: 240, type: "berry" }, { x: 1560, y: 180, type: "medkit" },
-        { x: 1600, y: 155, type: "ration" }, { x: 800, y: 850, type: "fieldkit" },
+        { x: 850, y: 680, type: "berry" }, { x: 875, y: 590, type: "medkit" },
+        { x: 1030, y: 570, type: "ration" }, { x: 1285, y: 430, type: "medkit" },
+        { x: 1420, y: 325, type: "ration" }, { x: 1500, y: 240, type: "berry" },
+        { x: 1560, y: 180, type: "medkit" }, { x: 800, y: 850, type: "fieldkit" },
       ],
       dangerRouteNodes: [{ x: 650, y: 780 }, { x: 800, y: 850 }, { x: 930, y: 630 }],
-      recoveryPoints: [{ x: 520, y: 845 }, { x: 1080, y: 535 }, { x: 1540, y: 210 }],
+      recoveryPoints: [{ x: 520, y: 845 }, { x: 1540, y: 210 }],
       switches: [
         {
           id: "moon-bridge",
@@ -312,6 +312,10 @@
   let levelTransitionTimeout = null;
   let levelCountdownInterval = null;
   let levelBriefingTimeout = null;
+
+  function getStaminaCapacity() {
+    return activeLevel.staminaCapacity || 100;
+  }
 
   let seed = 907;
   function random() {
@@ -627,6 +631,11 @@
     const available = running && activeLevel.switches && activeLevel.switches.length > 0;
     interactionHint.hidden = !available;
     interactButton.hidden = !available;
+    if (available) {
+      const cost = activeLevel.switchActivationCost || 0;
+      interactionHint.textContent = `• LEVEL 2 SWITCHES COST ${cost} STAMINA — PRESS E`;
+      interactButton.textContent = `◉  USE SWITCH · ${cost} STAMINA`;
+    }
   }
 
   function loadLevel(index, carryResources) {
@@ -654,7 +663,7 @@
     player.vx = 0;
     player.vy = 0;
     player.health = carryResources ? carriedHealth : 100;
-    player.stamina = carryResources ? carriedStamina : 100;
+    player.stamina = carryResources ? Math.min(carriedStamina, getStaminaCapacity()) : getStaminaCapacity();
     player.facing = "down";
     player.walkPhase = 0;
     player.walking = false;
@@ -1103,13 +1112,14 @@
   function updateHud() {
     const health = Math.max(0, Math.round(player.health));
     const stamina = Math.max(0, Math.round(player.stamina));
+    const staminaPercent = Math.round(stamina / getStaminaCapacity() * 100);
     healthValue.textContent = `${health}%`;
-    staminaValue.textContent = `${stamina}%`;
+    staminaValue.textContent = `${staminaPercent}%`;
     healthMeter.style.width = `${health}%`;
-    staminaMeter.style.width = `${stamina}%`;
-    staminaMeter.parentElement.setAttribute("aria-valuenow", String(stamina));
+    staminaMeter.style.width = `${staminaPercent}%`;
+    staminaMeter.parentElement.setAttribute("aria-valuenow", String(staminaPercent));
     healthMeter.style.backgroundColor = health < 30 ? "#e98268" : "#c4ee76";
-    staminaMeter.style.backgroundColor = stamina < 25 ? "#e98268" : stamina < 55 ? "#e9b46b" : "#80b4a0";
+    staminaMeter.style.backgroundColor = staminaPercent < 25 ? "#e98268" : staminaPercent < 55 ? "#e9b46b" : "#80b4a0";
     let staminaMessage;
     if (player.exhausted) {
       staminaMessage = "EXHAUSTED — REST TO RECOVER";
@@ -1125,11 +1135,11 @@
       staminaMessage = "MUD — MOVEMENT SLOWED";
     } else if (player.sprinting) {
       staminaMessage = "SPRINTING — STAMINA DRAINING";
-    } else if (stamina < 25) {
+    } else if (staminaPercent < 25) {
       staminaMessage = "LOW STAMINA — REST SOON";
     } else if (player.walking) {
       staminaMessage = "WALKING";
-    } else if (stamina < 100) {
+    } else if (stamina < getStaminaCapacity()) {
       staminaMessage = player.recoveryDelay > 0 ? "CATCHING YOUR BREATH" : "RESTING — RECOVERING";
     } else {
       staminaMessage = "READY — HOLD SHIFT TO SPRINT";
@@ -1459,7 +1469,7 @@
       if (supply.found || Math.hypot(player.x - supply.x, player.y - supply.y) > 27) continue;
       supply.found = true;
       collected++;
-      player.stamina = Math.min(100, player.stamina + 20);
+      player.stamina = Math.min(getStaminaCapacity(), player.stamina + 20);
       score += 250;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       playPickupSound("cache");
@@ -1479,7 +1489,7 @@
       const reward = FIELD_ITEM_REWARDS[pickup.type];
       pickup.found = true;
       collectedPickups++;
-      player.stamina = Math.min(100, player.stamina + reward.stamina);
+      player.stamina = Math.min(getStaminaCapacity(), player.stamina + reward.stamina);
       player.health = Math.min(100, player.health + reward.health);
       score += reward.points;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
@@ -1507,7 +1517,7 @@
       point.progress = Math.min(RECOVERY_HOLD_TIME, point.progress + delta);
       if (point.progress < RECOVERY_HOLD_TIME) continue;
       point.used = true;
-      player.stamina = Math.min(100, player.stamina + 38);
+      player.stamina = Math.min(getStaminaCapacity(), player.stamina + 38);
       player.health = Math.min(100, player.health + 12);
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       score += 100;
@@ -1534,6 +1544,20 @@
     }
     if (!nearestSwitch) return;
 
+    const activationCost = activeLevel.switchActivationCost || 0;
+    if (player.stamina < activationCost) {
+      pickupEffects.push({
+        x: player.x,
+        y: player.y,
+        color: "#e9b46b",
+        title: `NEED ${activationCost} STAMINA`,
+        age: 0,
+      });
+      playTone(190, 0.12, 0.06, "triangle");
+      return;
+    }
+
+    if (activationCost > 0) applyStaminaPenalty(activationCost);
     nearestSwitch.activated = true;
     const color = nearestSwitch.type === "bridge" ? "#a6e9ff"
       : nearestSwitch.type === "gate" ? "#b39cff" : "#b7edaa";
@@ -1591,7 +1615,7 @@
     } else {
       player.recoveryDelay = Math.max(0, player.recoveryDelay - delta);
       if (player.recoveryDelay === 0) {
-        player.stamina = Math.min(100, player.stamina + delta * STAMINA_RECOVERY_RATE);
+        player.stamina = Math.min(getStaminaCapacity(), player.stamina + delta * STAMINA_RECOVERY_RATE);
         if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       }
     }
