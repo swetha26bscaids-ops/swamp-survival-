@@ -75,6 +75,8 @@
               <span><i class="legend-dot supply-dot"></i> SUPPLY CACHE</span>
               <span><i class="legend-dot threat-dot"></i> BOG STALKER</span>
               <span><i class="legend-dot beacon-dot"></i> EXIT BEACON</span>
+              <span><i class="legend-dot mud-dot"></i> MUD · SLOW</span>
+              <span><i class="legend-dot deep-water-dot"></i> DEEP WATER · BLOCKED</span>
             </div>
             <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">↻ <span>RESTART</span></button>
           </div>
@@ -162,9 +164,9 @@
         <h2 id="instructions-title">Read the water.</h2>
         <p class="dialog-intro">The marsh is a maze. Keep your head, keep moving.</p>
         <ul class="guide-list">
-          <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, and map edges block your path.</small></span></li>
+          <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, logs, deep water, and map edges block your path; shallow pools are safe to cross.</small></span></li>
           <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five glowing supply caches to open the exit at the end of the grass trail.</small></span></li>
-          <li><span class="guide-icon">◉</span><span><strong>Manage stamina</strong><small>Sprinting drains stamina quickly; walking uses a little. Rest to recover. Exhaustion slows you down until you catch your breath.</small></span></li>
+          <li><span class="guide-icon">◉</span><span><strong>Manage stamina</strong><small>Sprinting drains stamina quickly; walking uses a little. Mud slows you and costs extra stamina. Rest to recover from exhaustion.</small></span></li>
           <li><span class="guide-icon">⌖</span><span><strong>Get out</strong><small>Follow the marked trail to the exit at the far end of the swamp.</small></span></li>
         </ul>
         <button class="dialog-action" type="button" data-close-dialog="instructions-dialog">GOT IT <span aria-hidden="true">→</span></button>

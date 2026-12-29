@@ -21,6 +21,8 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Stop moving to rest. After a short breath-catching delay, stamina recovers; reaching zero causes exhaustion and slows you until you recover.
 - Balance: walking drains 2.4 stamina/sec, sprinting 18/sec, and resting restores 22/sec after a 0.85-second delay. Exhaustion clears at 20 stamina; supply caches restore 20.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
+- Fallen logs and rocks use solid hitboxes; deep pools are impassable, while shallow water can be crossed.
+- Mud patches slow movement and increase stamina drain, so stay on the grassy trail when you can.
 - Follow the grassy trail and find all five glowing supply caches to open the exit.
 - Avoid the bog stalkers and reach the marked exit before your condition runs out.
 - Press **Restart** at any time to start over.

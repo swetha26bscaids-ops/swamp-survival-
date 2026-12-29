@@ -44,12 +44,14 @@
   const STAMINA_RECOVERY_RATE = 22;
   const STAMINA_REST_DELAY = 0.85;
   const EXHAUSTION_RECOVERY_THRESHOLD = 20;
+  const MUD_SPEED_FACTOR = 0.62;
+  const MUD_STAMINA_FACTOR = 1.5;
   const keys = new Set();
   const heldDirections = new Set();
   const player = {
     x: START.x, y: START.y, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
     facing: "down", walkPhase: 0, walking: false, sprinting: false, exhausted: false,
-    inputActive: false, recoveryDelay: 0,
+    inputActive: false, recoveryDelay: 0, inMud: false,
   };
   const camera = { x: 0, y: 0 };
   const supplies = [];
@@ -58,6 +60,7 @@
   const trees = [];
   const mudPatches = [];
   const stones = [];
+  const logs = [];
   const grass = [];
   const reeds = [];
   const collisionGrid = new Map();
@@ -113,11 +116,22 @@
     }
 
     for (let index = 0; index < 28; index++) {
+      let x = 100 + random() * 1600;
+      let y = 80 + random() * 1040;
+      let rx = 30 + random() * 96;
+      let ry = 16 + random() * 40;
+      let depth = random() > 0.62;
+      let attempts = 0;
+      while (isNearRoute(x, y, rx + 56) && attempts < 28) {
+        x = 100 + random() * 1600;
+        y = 80 + random() * 1040;
+        rx = 30 + random() * 96;
+        ry = 16 + random() * 40;
+        depth = random() > 0.62;
+        attempts++;
+      }
       pools.push({
-        x: 100 + random() * 1600,
-        y: 80 + random() * 1040,
-        rx: 30 + random() * 96,
-        ry: 16 + random() * 40,
+        x, y, rx, ry, depth,
         rotation: random() * Math.PI,
         phase: random() * Math.PI * 2,
       });
@@ -142,11 +156,20 @@
     }
 
     for (let index = 0; index < 34; index++) {
+      let x = 35 + random() * 1730;
+      let y = 30 + random() * 1140;
+      let rx = 18 + random() * 55;
+      let ry = 10 + random() * 25;
+      let attempts = 0;
+      while (isNearRoute(x, y, rx + 20) && attempts < 20) {
+        x = 35 + random() * 1730;
+        y = 30 + random() * 1140;
+        rx = 18 + random() * 55;
+        ry = 10 + random() * 25;
+        attempts++;
+      }
       mudPatches.push({
-        x: 35 + random() * 1730,
-        y: 30 + random() * 1140,
-        rx: 18 + random() * 55,
-        ry: 10 + random() * 25,
+        x, y, rx, ry,
         phase: random() * Math.PI * 2,
       });
     }
@@ -155,7 +178,27 @@
       stones.push({
         x: 20 + random() * 1760,
         y: 20 + random() * 1160,
-        size: 3 + random() * 7,
+        size: 6 + random() * 12,
+        tint: Math.floor(random() * 3),
+      });
+    }
+
+    for (let index = 0; index < 34; index++) {
+      let x = 45 + random() * 1710;
+      let y = 35 + random() * 1130;
+      const length = 28 + random() * 44;
+      let attempts = 0;
+      while (isNearRoute(x, y, length * 0.5 + 52) && attempts < 28) {
+        x = 45 + random() * 1710;
+        y = 35 + random() * 1130;
+        attempts++;
+      }
+      logs.push({
+        x,
+        y,
+        length,
+        width: 8 + random() * 7,
+        angle: Math.floor(random() * 4) * Math.PI / 4,
         tint: Math.floor(random() * 3),
       });
     }
@@ -195,21 +238,40 @@
       ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
     ];
 
-    function addObstacle(x, y, radius) {
-      if (clearings.some((clearing) => Math.hypot(x - clearing.x, y - clearing.y) < clearing.radius + radius)) return;
-      const cellX = Math.floor(x / COLLISION_CELL_SIZE);
-      const cellY = Math.floor(y / COLLISION_CELL_SIZE);
+    function addObstacle(obstacle) {
+      if (clearings.some((clearing) => Math.hypot(obstacle.x - clearing.x, obstacle.y - clearing.y) < clearing.radius + obstacle.radius)) return;
+      const cellX = Math.floor(obstacle.x / COLLISION_CELL_SIZE);
+      const cellY = Math.floor(obstacle.y / COLLISION_CELL_SIZE);
       const key = `${cellX},${cellY}`;
       const cell = collisionGrid.get(key) || [];
-      cell.push({ x, y, radius });
+      cell.push(obstacle);
       collisionGrid.set(key, cell);
     }
 
     for (const tree of trees) {
-      if (!isNearRoute(tree.x, tree.y + 5, 48)) addObstacle(tree.x, tree.y + 5, Math.max(9, tree.size * 0.68));
+      if (!isNearRoute(tree.x, tree.y + 5, 48)) {
+        addObstacle({ x: tree.x, y: tree.y + 5, radius: Math.max(9, tree.size * 0.68) });
+      }
     }
     for (const stone of stones) {
-      if (!isNearRoute(stone.x, stone.y, 36)) addObstacle(stone.x, stone.y, Math.max(4, stone.size * 0.58));
+      if (!isNearRoute(stone.x, stone.y, 36)) {
+        addObstacle({ x: stone.x, y: stone.y, radius: Math.max(7, stone.size * 0.58) });
+      }
+    }
+    for (const log of logs) {
+      if (isNearRoute(log.x, log.y, log.length * 0.5 + 44)) continue;
+      const halfLength = log.length * 0.5;
+      const dx = Math.cos(log.angle) * halfLength;
+      const dy = Math.sin(log.angle) * halfLength;
+      addObstacle({
+        x: log.x,
+        y: log.y,
+        x1: log.x - dx,
+        y1: log.y - dy,
+        x2: log.x + dx,
+        y2: log.y + dy,
+        radius: log.width * 0.5 + 2,
+      });
     }
   }
 
@@ -337,10 +399,10 @@
       ground.save();
       ground.translate(pool.x, pool.y);
       ground.rotate(pool.rotation);
-      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, "#667f4c", 6);
-      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, "#3d7970", 6);
-      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, "#4a8d7b", 6);
-      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, "rgba(197, 221, 151, .42)", 3);
+      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, pool.depth ? "#516d4c" : "#667f4c", 6);
+      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, pool.depth ? "#214b55" : "#3d7970", 6);
+      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, pool.depth ? "#2a5b63" : "#4a8d7b", 6);
+      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, pool.depth ? "rgba(177, 209, 195, .34)" : "rgba(197, 221, 151, .42)", 3);
       ground.restore();
     }
 
@@ -376,6 +438,7 @@
     player.exhausted = false;
     player.inputActive = false;
     player.recoveryDelay = 0;
+    player.inMud = false;
     touchSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     collected = 0;
@@ -476,6 +539,10 @@
     let staminaMessage;
     if (player.exhausted) {
       staminaMessage = "EXHAUSTED — REST TO RECOVER";
+    } else if (player.inMud && player.sprinting) {
+      staminaMessage = "MUD — SPRINT DRAINS MORE";
+    } else if (player.inMud && player.walking) {
+      staminaMessage = "MUD — MOVEMENT SLOWED";
     } else if (player.sprinting) {
       staminaMessage = "SPRINTING — STAMINA DRAINING";
     } else if (stamina < 25) {
@@ -506,7 +573,43 @@
     return Math.max(value - amount, target);
   }
 
+  function isInMud(x, y) {
+    return mudPatches.some((patch) => {
+      const dx = (x - patch.x) / patch.rx;
+      const dy = (y - patch.y) / patch.ry;
+      return dx * dx + dy * dy <= 1;
+    });
+  }
+
   function collidesAt(x, y) {
+    for (const pool of pools) {
+      if (!pool.depth) continue;
+      const cosine = Math.cos(pool.rotation);
+      const sine = Math.sin(pool.rotation);
+      const dx = x - pool.x;
+      const dy = y - pool.y;
+      const localX = Math.abs(dx * cosine + dy * sine);
+      const localY = Math.abs(-dx * sine + dy * cosine);
+      const normalized = (localX * localX) / (pool.rx * pool.rx) + (localY * localY) / (pool.ry * pool.ry);
+      if (normalized <= 1) return true;
+
+      let low = 0;
+      let high = Math.PI / 2;
+      for (let iteration = 0; iteration < 10; iteration++) {
+        const angle = (low + high) / 2;
+        const cosineAngle = Math.cos(angle);
+        const sineAngle = Math.sin(angle);
+        const derivative = (pool.ry * pool.ry - pool.rx * pool.rx) * sineAngle * cosineAngle
+          + pool.rx * localX * sineAngle - pool.ry * localY * cosineAngle;
+        if (derivative < 0) low = angle;
+        else high = angle;
+      }
+
+      const closestX = pool.rx * Math.cos((low + high) / 2);
+      const closestY = pool.ry * Math.sin((low + high) / 2);
+      if (Math.hypot(localX - closestX, localY - closestY) <= player.radius) return true;
+    }
+
     const cellX = Math.floor(x / COLLISION_CELL_SIZE);
     const cellY = Math.floor(y / COLLISION_CELL_SIZE);
     for (let offsetY = -1; offsetY <= 1; offsetY++) {
@@ -514,8 +617,18 @@
         const cell = collisionGrid.get(`${cellX + offsetX},${cellY + offsetY}`);
         if (!cell) continue;
         for (const obstacle of cell) {
-          const dx = x - obstacle.x;
-          const dy = y - obstacle.y;
+          let closestX = obstacle.x;
+          let closestY = obstacle.y;
+          if (obstacle.x1 !== undefined) {
+            const segmentX = obstacle.x2 - obstacle.x1;
+            const segmentY = obstacle.y2 - obstacle.y1;
+            const lengthSquared = segmentX * segmentX + segmentY * segmentY;
+            const projection = Math.max(0, Math.min(1, ((x - obstacle.x1) * segmentX + (y - obstacle.y1) * segmentY) / lengthSquared));
+            closestX = obstacle.x1 + projection * segmentX;
+            closestY = obstacle.y1 + projection * segmentY;
+          }
+          const dx = x - closestX;
+          const dy = y - closestY;
           const combinedRadius = player.radius + obstacle.radius;
           if (dx * dx + dy * dy < combinedRadius * combinedRadius) return true;
         }
@@ -542,7 +655,9 @@
 
     const wantsSprint = magnitude > 0 && (keys.has("Shift") || touchSprinting)
       && player.stamina > 0 && !player.exhausted;
-    const targetSpeed = player.exhausted ? EXHAUSTED_SPEED : wantsSprint ? SPRINT_SPEED : player.speed;
+    player.inMud = isInMud(player.x, player.y);
+    const terrainFactor = player.inMud ? MUD_SPEED_FACTOR : 1;
+    const targetSpeed = (player.exhausted ? EXHAUSTED_SPEED : wantsSprint ? SPRINT_SPEED : player.speed) * terrainFactor;
     const targetX = horizontal * targetSpeed;
     const targetY = vertical * targetSpeed;
     const acceleration = (magnitude > 0 ? 900 : 1250) * delta;
@@ -617,7 +732,8 @@
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
       player.recoveryDelay = STAMINA_REST_DELAY;
-      const drain = player.sprinting ? SPRINT_STAMINA_DRAIN : WALK_STAMINA_DRAIN;
+      const drain = (player.sprinting ? SPRINT_STAMINA_DRAIN : WALK_STAMINA_DRAIN)
+        * (player.inMud ? MUD_STAMINA_FACTOR : 1);
       player.stamina = Math.max(0, player.stamina - delta * drain);
       if (player.stamina === 0) {
         player.exhausted = true;
@@ -675,7 +791,9 @@
         const x = Math.round((Math.sin(phase) * pool.rx * 0.43) / 3) * 3;
         const y = Math.round((Math.cos(phase * 0.8) * pool.ry * 0.32) / 3) * 3;
         const width = 8 + ripple * 3;
-        context.fillStyle = ripple === 0 ? "rgba(155, 194, 149, .58)" : "rgba(98, 154, 131, .4)";
+        context.fillStyle = pool.depth
+          ? (ripple === 0 ? "rgba(169, 205, 190, .56)" : "rgba(102, 166, 164, .42)")
+          : (ripple === 0 ? "rgba(207, 220, 159, .64)" : "rgba(117, 180, 145, .48)");
         context.fillRect(x, y, width, 3);
         context.fillStyle = "rgba(14, 43, 39, .65)";
         context.fillRect(x + 3, y + 3, width - 3, 3);
@@ -802,6 +920,41 @@
     }
   }
 
+  function drawLog(log, time) {
+    const barks = [
+      ["#403b2c", "#705a39", "#9b7948", "#677747"],
+      ["#393b30", "#65523a", "#8d7046", "#74864c"],
+      ["#493e2e", "#765c3a", "#a0804d", "#73854c"],
+    ][log.tint];
+    const length = Math.round(log.length / 3) * 3;
+    const width = Math.max(6, Math.round(log.width / 3) * 3);
+    const half = length / 2;
+    const sway = Math.sin(time * 0.55 + log.x) > 0.97 ? 1 : 0;
+    context.save();
+    context.translate(Math.round(log.x / 3) * 3, Math.round(log.y / 3) * 3);
+    context.rotate(log.angle);
+    context.fillStyle = "rgba(25, 35, 24, .38)";
+    context.fillRect(-half + 3, -width * 0.25 + 5, length, width + 3);
+    context.fillStyle = barks[0];
+    context.fillRect(-half, -width / 2, length, width);
+    context.fillStyle = barks[1];
+    context.fillRect(-half + 3, -width / 2 + 2, length - 6, Math.max(3, width - 5));
+    for (let stripe = -half + 9; stripe < half - 3; stripe += 12) {
+      context.fillStyle = stripe % 2 === 0 ? barks[2] : barks[0];
+      context.fillRect(stripe + sway, -width / 2 + 2, 3, Math.max(3, width - 4));
+    }
+    context.fillStyle = barks[0];
+    context.fillRect(-half, -width / 2, 6, width);
+    context.fillRect(half - 6, -width / 2, 6, width);
+    context.fillStyle = "#b39a69";
+    context.fillRect(-half + 2, -2, 3, 4);
+    context.fillRect(half - 5, -2, 3, 4);
+    context.fillStyle = barks[3];
+    context.fillRect(-half * 0.42, -width / 2 - 1, 12, 3);
+    context.fillRect(half * 0.18 + sway, width / 2 - 2, 9, 3);
+    context.restore();
+  }
+
   function drawFog(time) {
     context.save();
     context.globalCompositeOperation = "screen";
@@ -858,6 +1011,11 @@
     for (const tree of trees) {
       if (isVisible(tree.x, tree.y, tree.size + 8) && !isNearRoute(tree.x, tree.y, 48)) {
         drawTree(tree, time);
+      }
+    }
+    for (const log of logs) {
+      if (isVisible(log.x, log.y, log.length * 0.5 + 8) && !isNearRoute(log.x, log.y, log.length * 0.5 + 44)) {
+        drawLog(log, time);
       }
     }
   }

@@ -125,6 +125,8 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .supply-dot { background: #d3ee84; box-shadow: 0 0 6px #d3ee8480; }
 .threat-dot { background: #d38568; }
 .beacon-dot { background: #80d5be; }
+.mud-dot { background: #987b49; }
+.deep-water-dot { background: #39747a; }
 .restart-button { padding: 7px 0 7px 10px; border: 0; background: transparent; cursor: pointer; font-family: var(--mono); letter-spacing: .08em; }
 .restart-button:hover { color: var(--lime); }
 .restart-button:first-letter { font-size: 16px; }
