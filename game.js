@@ -44,16 +44,24 @@
     { x: 1140, y: 575, type: "berry" }, { x: 1285, y: 671, type: "medkit" },
     { x: 1360, y: 728, type: "berry" }, { x: 1410, y: 773, type: "ration" },
     { x: 1500, y: 866, type: "berry" }, { x: 1560, y: 928, type: "medkit" },
-    { x: 1600, y: 980, type: "ration" },
+    { x: 1600, y: 980, type: "ration" }, { x: 830, y: 300, type: "fieldkit" },
   ];
   const FIELD_ITEM_REWARDS = {
     berry: { stamina: 22, health: 0, points: 100, color: "#ef8b79", title: "BERRIES +100" },
     medkit: { stamina: 0, health: 22, points: 150, color: "#e8ead7", title: "FIRST AID +150" },
     ration: { stamina: 14, health: 8, points: 125, color: "#e9c878", title: "RATIONS +125" },
+    fieldkit: { stamina: 25, health: 15, points: 400, color: "#a9e3be", title: "FIELD KIT +400" },
   };
   const ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
+  const DANGER_ROUTE_NODES = [{ x: 700, y: 355 }, { x: 830, y: 300 }, { x: 965, y: 470 }];
+  const RECOVERY_POINT_SPAWNS = [
+    { x: 545, y: 278 }, { x: 1080, y: 535 }, { x: 1480, y: 900 },
+  ];
   const TOTAL_SUPPLIES = 5;
   const TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
+  const DANGER_ROUTE_STAMINA_FACTOR = 1.75;
+  const DANGER_ROUTE_SPEED_FACTOR = 0.9;
+  const RECOVERY_HOLD_TIME = 1.5;
   const COLLISION_CELL_SIZE = 64;
   const SPRINT_SPEED = 238;
   const EXHAUSTED_SPEED = 78;
@@ -69,11 +77,12 @@
   const player = {
     x: START.x, y: START.y, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
     facing: "down", walkPhase: 0, walking: false, sprinting: false, exhausted: false,
-    inputActive: false, recoveryDelay: 0, inMud: false,
+    inputActive: false, recoveryDelay: 0, inMud: false, onDangerRoute: false, atRecoveryPoint: false,
   };
   const camera = { x: 0, y: 0 };
   const supplies = [];
   const collectibles = [];
+  const recoveryPoints = [];
   const pickupEffects = [];
   const enemies = [];
   const pools = [];
@@ -106,19 +115,30 @@
     return (seed - 1) / 2147483646;
   }
 
-  function isNearRoute(x, y, clearance) {
-    for (let index = 0; index < ROUTE_NODES.length - 1; index++) {
-      const start = ROUTE_NODES[index];
-      const end = ROUTE_NODES[index + 1];
+  function distanceToPath(x, y, nodes) {
+    let nearestDistance = Infinity;
+    for (let index = 0; index < nodes.length - 1; index++) {
+      const start = nodes[index];
+      const end = nodes[index + 1];
       const dx = end.x - start.x;
       const dy = end.y - start.y;
       const lengthSquared = dx * dx + dy * dy;
       const projection = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / lengthSquared));
       const nearestX = start.x + projection * dx;
       const nearestY = start.y + projection * dy;
-      if (Math.hypot(x - nearestX, y - nearestY) < clearance) return true;
+      nearestDistance = Math.min(nearestDistance, Math.hypot(x - nearestX, y - nearestY));
     }
-    return false;
+    return nearestDistance;
+  }
+
+  function isNearRoute(x, y, clearance) {
+    return distanceToPath(x, y, ROUTE_NODES) < clearance
+      || distanceToPath(x, y, DANGER_ROUTE_NODES) < clearance;
+  }
+
+  function isOnDangerRoute(x, y) {
+    return distanceToPath(x, y, DANGER_ROUTE_NODES) < 34
+      && distanceToPath(x, y, ROUTE_NODES) > 48;
   }
 
   function createWorld() {
@@ -127,6 +147,9 @@
     }
     for (const pickup of FIELD_PICKUPS) {
       collectibles.push({ ...pickup, found: false, phase: random() * Math.PI * 2 });
+    }
+    for (const point of RECOVERY_POINT_SPAWNS) {
+      recoveryPoints.push({ ...point, phase: random() * Math.PI * 2, progress: 0, used: false });
     }
 
     for (let index = 0; index < 8; index++) {
@@ -262,6 +285,7 @@
       { x: GOAL.x, y: GOAL.y, radius: 52 },
       ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
       ...collectibles.map((pickup) => ({ x: pickup.x, y: pickup.y, radius: 32 })),
+      ...recoveryPoints.map((point) => ({ x: point.x, y: point.y, radius: 34 })),
     ];
 
     function addObstacle(obstacle) {
@@ -465,6 +489,8 @@
     player.inputActive = false;
     player.recoveryDelay = 0;
     player.inMud = false;
+    player.onDangerRoute = false;
+    player.atRecoveryPoint = false;
     touchSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     collected = 0;
@@ -475,13 +501,17 @@
     finished = false;
     supplies.forEach((supply) => { supply.found = false; });
     collectibles.forEach((pickup) => { pickup.found = false; });
+    recoveryPoints.forEach((point) => {
+      point.progress = 0;
+      point.used = false;
+    });
     pickupEffects.length = 0;
     enemies.forEach((enemy, index) => {
       enemy.x = 390 + (index * 167) % 1160;
       enemy.y = 170 + (index * 113) % 830;
     });
     updateHud();
-    showMessage("Find your way out.", "Follow the grass trail, gather caches and glowing field items for supplies and points, then reach the exit. Sprint carefully and rest to recover.", "Enter the marsh", true);
+    showMessage("Find your way out.", "Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.", "Enter the marsh", true);
     render();
   }
 
@@ -562,6 +592,8 @@
       medkit: [440, 660],
       ration: [540, 810],
       cache: [620, 850],
+      fieldkit: [680, 1060],
+      recovery: [390, 780],
     }[type];
     if (!notes) return;
     playTone(notes[0], 0.16, 0.13);
@@ -581,6 +613,10 @@
     let staminaMessage;
     if (player.exhausted) {
       staminaMessage = "EXHAUSTED — REST TO RECOVER";
+    } else if (player.atRecoveryPoint) {
+      staminaMessage = "REST MARKER — HOLD STILL TO RECOVER";
+    } else if (player.onDangerRoute) {
+      staminaMessage = "GATOR CUT — STAMINA DRAIN +75%";
     } else if (player.inMud && player.sprinting) {
       staminaMessage = "MUD — SPRINT DRAINS MORE";
     } else if (player.inMud && player.walking) {
@@ -604,7 +640,7 @@
     const second = Math.floor(elapsed % 60).toString().padStart(2, "0");
     elapsedTime.textContent = `${minute}:${second}`;
     if (collected === TOTAL_SUPPLIES) {
-      coordinates.textContent = "EXIT OPEN";
+      coordinates.textContent = "EXTRACTION OPEN";
     } else {
       const column = String.fromCharCode(65 + Math.min(7, Math.floor(player.x / (WORLD.width / 8))));
       const row = Math.min(8, Math.floor(player.y / (WORLD.height / 8)) + 1);
@@ -700,7 +736,9 @@
     const wantsSprint = magnitude > 0 && (keys.has("Shift") || touchSprinting)
       && player.stamina > 0 && !player.exhausted;
     player.inMud = isInMud(player.x, player.y);
-    const terrainFactor = player.inMud ? MUD_SPEED_FACTOR : 1;
+    player.onDangerRoute = isOnDangerRoute(player.x, player.y);
+    const terrainFactor = (player.inMud ? MUD_SPEED_FACTOR : 1)
+      * (player.onDangerRoute ? DANGER_ROUTE_SPEED_FACTOR : 1);
     const targetSpeed = (player.exhausted ? EXHAUSTED_SPEED : wantsSprint ? SPRINT_SPEED : player.speed) * terrainFactor;
     const targetX = horizontal * targetSpeed;
     const targetY = vertical * targetSpeed;
@@ -767,7 +805,7 @@
       pickupEffects.push({ x: supply.x, y: supply.y, color: "#d3ee84", title: "CACHE +250", age: 0 });
       if (collected === TOTAL_SUPPLIES) {
         playTone(850, 0.42, 0.13);
-        coordinates.textContent = "EXIT OPEN";
+        coordinates.textContent = "EXTRACTION OPEN";
       }
     }
   }
@@ -787,6 +825,34 @@
     }
   }
 
+  function updateRecoveryPoints(delta) {
+    player.atRecoveryPoint = false;
+    for (const point of recoveryPoints) {
+      if (point.used) continue;
+      const nearby = Math.hypot(player.x - point.x, player.y - point.y) <= 32;
+      if (!nearby) {
+        point.progress = 0;
+        continue;
+      }
+      if (player.inputActive || player.walking) {
+        point.progress = 0;
+        continue;
+      }
+
+      player.atRecoveryPoint = true;
+      point.progress = Math.min(RECOVERY_HOLD_TIME, point.progress + delta);
+      if (point.progress < RECOVERY_HOLD_TIME) continue;
+      point.used = true;
+      player.stamina = Math.min(100, player.stamina + 38);
+      player.health = Math.min(100, player.health + 12);
+      if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
+      score += 100;
+      playPickupSound("recovery");
+      pickupEffects.push({ x: point.x, y: point.y, color: "#a9e3be", title: "REST +100", age: 0 });
+      player.atRecoveryPoint = false;
+    }
+  }
+
   function update(delta) {
     elapsed += delta;
     damageCooldown = Math.max(0, damageCooldown - delta);
@@ -798,7 +864,8 @@
     if (distanceMoved > 0.1) {
       player.recoveryDelay = STAMINA_REST_DELAY;
       const drain = (player.sprinting ? SPRINT_STAMINA_DRAIN : WALK_STAMINA_DRAIN)
-        * (player.inMud ? MUD_STAMINA_FACTOR : 1);
+        * (player.inMud ? MUD_STAMINA_FACTOR : 1)
+        * (player.onDangerRoute ? DANGER_ROUTE_STAMINA_FACTOR : 1);
       player.stamina = Math.max(0, player.stamina - delta * drain);
       if (player.stamina === 0) {
         player.exhausted = true;
@@ -816,6 +883,7 @@
     updateEnemies(delta);
     collectSupplies();
     collectFieldItems();
+    updateRecoveryPoints(delta);
 
     if (player.health <= 0) {
       running = false;
@@ -1107,6 +1175,54 @@
     context.fillText("START", x + 7, y - 29);
   }
 
+  function drawDangerRoute() {
+    context.save();
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.beginPath();
+    context.moveTo(DANGER_ROUTE_NODES[0].x, DANGER_ROUTE_NODES[0].y);
+    for (let index = 1; index < DANGER_ROUTE_NODES.length; index++) {
+      context.lineTo(DANGER_ROUTE_NODES[index].x, DANGER_ROUTE_NODES[index].y);
+    }
+    context.strokeStyle = "rgba(66, 48, 36, .72)";
+    context.lineWidth = 15;
+    context.stroke();
+    context.strokeStyle = "#d6925f";
+    context.lineWidth = 2;
+    context.setLineDash([5, 7]);
+    context.stroke();
+    context.setLineDash([]);
+    context.fillStyle = "rgba(25, 32, 23, .86)";
+    context.fillRect(773, 270, 114, 13);
+    context.fillStyle = "#f0bd7d";
+    context.font = "7px monospace";
+    context.textAlign = "center";
+    context.fillText("GATOR CUT · +75% DRAIN", 830, 279);
+    context.restore();
+  }
+
+  function drawRecoveryPoint(point, time) {
+    const pulse = point.used ? 0.35 : 0.72 + Math.sin(time * 3 + point.phase) * 0.16;
+    context.save();
+    context.globalAlpha = pulse;
+    context.translate(point.x, point.y);
+    context.strokeStyle = point.used ? "#758274" : "#b4e5bd";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (point.used ? 1 : point.progress / RECOVERY_HOLD_TIME));
+    context.stroke();
+    context.fillStyle = point.used ? "#667366" : "#d1e8b3";
+    context.fillRect(-6, -6, 12, 12);
+    context.fillStyle = point.used ? "#455548" : "#467b67";
+    context.fillRect(-2, -4, 4, 8);
+    context.fillRect(-4, -2, 8, 4);
+    context.fillStyle = "#f1f0cc";
+    context.font = "7px monospace";
+    context.textAlign = "center";
+    context.fillText(point.used ? "USED" : "REST", 0, -18);
+    context.restore();
+  }
+
   function drawSupply(supply, time) {
     const bob = Math.sin(time * 3 + supply.phase) * 3;
     const y = supply.y + bob;
@@ -1134,7 +1250,9 @@
     const y = Math.round((pickup.y + bob) / 2) * 2;
     context.save();
     context.globalAlpha = pulse;
-    context.shadowColor = pickup.type === "berry" ? "#ff8d78" : pickup.type === "medkit" ? "#f3f0d8" : "#f1cf75";
+    context.shadowColor = pickup.type === "berry" ? "#ff8d78"
+      : pickup.type === "medkit" ? "#f3f0d8"
+        : pickup.type === "fieldkit" ? "#a9e3be" : "#f1cf75";
     context.shadowBlur = 12;
     context.fillStyle = "rgba(227, 239, 191, .18)";
     context.beginPath();
@@ -1162,7 +1280,7 @@
       context.fillStyle = "#c6524d";
       context.fillRect(x - 2, y - 4, 4, 9);
       context.fillRect(x - 5, y - 1, 10, 4);
-    } else {
+    } else if (pickup.type === "ration") {
       context.fillStyle = "#876542";
       context.fillRect(x - 8, y - 6, 16, 13);
       context.fillStyle = "#c79b54";
@@ -1170,6 +1288,14 @@
       context.fillRect(x - 6, y - 4, 12, 8);
       context.fillStyle = "#f0d991";
       context.fillRect(x - 2, y - 2, 4, 4);
+    } else {
+      context.fillStyle = "#477a5b";
+      context.fillRect(x - 8, y - 7, 16, 14);
+      context.fillStyle = "#c8d8a1";
+      context.fillRect(x - 6, y - 5, 12, 10);
+      context.fillStyle = "#4d9b70";
+      context.fillRect(x - 2, y - 4, 4, 8);
+      context.fillRect(x - 4, y - 2, 8, 4);
     }
 
     const sparkleX = Math.round(Math.cos(time * 2 + pickup.phase) * 11);
@@ -1177,6 +1303,12 @@
     context.fillStyle = "#f2f4c5";
     context.fillRect(x + sparkleX, y + sparkleY, 2, 2);
     context.restore();
+  }
+
+  function drawRecoveryPoints(time) {
+    for (const point of recoveryPoints) {
+      if (isVisible(point.x, point.y, 24)) drawRecoveryPoint(point, time);
+    }
   }
 
   function drawPickupEffects() {
@@ -1210,7 +1342,7 @@
     context.fillStyle = "#f3f0b4";
     context.font = "10px monospace";
     context.textAlign = "center";
-    context.fillText("EXIT", 0, -27);
+    context.fillText("EXTRACT", 0, -27);
     context.fillStyle = "#e3e7c1";
     context.font = "7px monospace";
     context.fillText(collected === TOTAL_SUPPLIES ? "OPEN" : "5 CACHES", 0, -15);
@@ -1293,6 +1425,8 @@
     drawSunlight(time / 1000);
     drawWorldDetails(time / 1000);
     drawFog(time / 1000);
+    drawDangerRoute();
+    drawRecoveryPoints(time / 1000);
     if (isVisible(START.x, START.y, 52)) drawStartMarker();
     drawBeacon(time / 1000);
     for (const supply of supplies) {

@@ -128,6 +128,9 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 .supply-dot { background: #d3ee84; box-shadow: 0 0 6px #d3ee8480; }
 .pickup-dot { background: linear-gradient(135deg, #ef8b79 0 34%, #e8ead7 35% 67%, #e9c878 68%); box-shadow: 0 0 6px #e9c87880; }
+.safe-route-dot { background: #9ab362; }
+.danger-route-dot { border: 1px dashed #d6925f; background: #744b3e; }
+.recovery-dot { border: 1px solid #b4e5bd; background: #467b67; box-shadow: 0 0 5px #b4e5bd80; }
 .threat-dot { background: #d38568; }
 .beacon-dot { background: #80d5be; }
 .mud-dot { background: #987b49; }

@@ -20,13 +20,15 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Hold **Shift** (or the touch sprint button) to sprint. Sprinting drains stamina quickly; walking drains it slowly.
 - Stop moving to rest. After a short breath-catching delay, stamina recovers; reaching zero causes exhaustion and slows you until you recover.
 - Balance: walking drains 2.4 stamina/sec, sprinting 18/sec, and resting restores 22/sec after a 0.85-second delay. Exhaustion clears at 20 stamina; supply caches restore 20.
-- Collect the 15 animated field items along the trail: berries restore up to 22 stamina (+100 points), first-aid kits restore up to 22 condition (+150), and rations restore up to 14 stamina and 8 condition (+125). Caches award 250 points; escaping awards 500.
+- Collect the 16 animated field items along the trail: berries restore up to 22 stamina (+100 points), first-aid kits restore up to 22 condition (+150), and rations restore up to 14 stamina and 8 condition (+125). The Gator Cut's field kit restores up to 25 stamina and 15 condition (+400); caches award 250 points and extraction awards 500.
 - Watch the field score and bonus-find counter in the mission panel. Pickups play distinct generated tones when sound is enabled.
+- The green trail is the safer route. The marked Gator Cut offers the field kit but slows you by 10% and drains 75% more stamina. Three one-use rest markers restore up to 38 stamina and 12 condition (+100 points) after you stand still nearby for 1.5 seconds.
+- Collect all five supply caches to unlock the extraction beacon. Plan your route and save enough stamina and condition to reach it.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
 - Fallen logs and rocks use solid hitboxes; deep pools are impassable, while shallow water can be crossed.
 - Mud patches slow movement and increase stamina drain, so stay on the grassy trail when you can.
-- Follow the grassy trail and find all five glowing supply caches to open the exit.
-- Avoid the bog stalkers and reach the marked exit before your condition runs out.
+- Follow the safe grassy trail, or detour through the marked Gator Cut, and find all five glowing supply caches to unlock extraction.
+- Avoid the bog stalkers and reach the extraction beacon before your condition runs out.
 - Press **Restart** at any time to start over.
 
 ## Files

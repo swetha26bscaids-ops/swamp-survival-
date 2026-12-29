@@ -29,7 +29,7 @@
             <p class="section-label">YOUR OBJECTIVE</p>
             <div class="objective-row">
               <span class="objective-icon" aria-hidden="true">⌖</span>
-              <p>Find <strong>5 supply caches</strong>, then follow the grass trail to the exit. Scavenge field items for boosts and points.</p>
+              <p>Find <strong>5 supply caches</strong> to unlock extraction. Take the safe trail, risk the Gator Cut for its field kit, and plan rests.</p>
             </div>
           </div>
 
@@ -53,7 +53,7 @@
           <div class="scoreboard" aria-label="Field score and bonus finds">
             <div class="score-details">
               <span class="section-label">FIELD SCORE</span>
-              <small><span id="pickup-count">0/15</span> BONUS FINDS</small>
+              <small><span id="pickup-count">0/16</span> BONUS FINDS</small>
             </div>
             <strong id="score-value">00000</strong>
           </div>
@@ -70,11 +70,11 @@
             <span class="coordinates" id="coordinates">SECTOR A1</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="game-canvas" tabindex="0" aria-label="Top-down view of the sunny swamp. Follow the grassy trail, collect five supply caches, and reach the marked exit."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Top-down view of the swamp. Choose the safe trail or stamina-draining Gator Cut, collect five caches, and reach extraction."></canvas>
             <div class="game-message" id="game-message" role="status" aria-live="polite">
               <span class="message-kicker">FIELD BRIEFING</span>
               <h2 id="message-title">Find your way out.</h2>
-              <p id="message-copy">Follow the grass trail, gather caches and glowing field items for supplies and points, then reach the exit. Sprint carefully and rest to recover.</p>
+              <p id="message-copy">Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.</p>
               <button class="primary-button" id="start-button" type="button">Enter the marsh <span aria-hidden="true">→</span></button>
             </div>
           </div>
@@ -82,8 +82,11 @@
             <div class="legend">
               <span><i class="legend-dot supply-dot"></i> SUPPLY CACHE</span>
               <span><i class="legend-dot pickup-dot"></i> FIELD ITEM</span>
+              <span><i class="legend-dot safe-route-dot"></i> SAFE TRAIL</span>
+              <span><i class="legend-dot danger-route-dot"></i> GATOR CUT · +75% DRAIN</span>
+              <span><i class="legend-dot recovery-dot"></i> REST POINT</span>
               <span><i class="legend-dot threat-dot"></i> BOG STALKER</span>
-              <span><i class="legend-dot beacon-dot"></i> EXIT BEACON</span>
+              <span><i class="legend-dot beacon-dot"></i> EXTRACTION BEACON</span>
               <span><i class="legend-dot mud-dot"></i> MUD · SLOW</span>
               <span><i class="legend-dot deep-water-dot"></i> DEEP WATER · BLOCKED</span>
             </div>
@@ -174,9 +177,10 @@
         <p class="dialog-intro">The marsh is a maze. Keep your head, keep moving.</p>
         <ul class="guide-list">
           <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, logs, deep water, and map edges block your path; shallow pools are safe to cross.</small></span></li>
-          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five caches to open the exit. Glowing berries restore stamina; first aid restores health; rations restore both. Each field item adds to your score.</small></span></li>
-          <li><span class="guide-icon">◉</span><span><strong>Manage stamina</strong><small>Sprinting drains stamina quickly; walking uses a little. Mud slows you and costs extra stamina. Rest to recover from exhaustion.</small></span></li>
-          <li><span class="guide-icon">⌖</span><span><strong>Get out</strong><small>Follow the marked trail to the exit at the far end of the swamp.</small></span></li>
+          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five caches to unlock extraction. Berries restore stamina; first aid restores condition; rations restore both. Field items add score.</small></span></li>
+          <li><span class="guide-icon">⇢</span><span><strong>Choose your route</strong><small>The green trail is safer. The Gator Cut is slower and drains 75% more stamina, but its field kit is worth 400 points and restores supplies.</small></span></li>
+          <li><span class="guide-icon">◉</span><span><strong>Plan recovery</strong><small>Stand still at a glowing rest marker for 1.5 seconds to restore up to 38 stamina and 12 condition. Each marker works once per run.</small></span></li>
+          <li><span class="guide-icon">⌖</span><span><strong>Reach extraction</strong><small>Save enough stamina and condition to reach the beacon after collecting all five caches.</small></span></li>
         </ul>
         <button class="dialog-action" type="button" data-close-dialog="instructions-dialog">GOT IT <span aria-hidden="true">→</span></button>
       </dialog>
