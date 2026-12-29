@@ -135,6 +135,14 @@
       night: true,
       staminaCapacity: 80,
       switchActivationCost: 18,
+      moonlight: {
+        shade: "rgba(3, 8, 27, .56)",
+        moonX: 0.76,
+        moonY: 0.16,
+        disk: "#cbdcf5",
+        glow: ["rgba(132, 177, 235, .27)", "rgba(92, 139, 202, .13)", "rgba(60, 103, 167, 0)"],
+      },
+      ambience: { frequency: 148, echoFrequency: 332, volume: 0.026, duration: 0.72, minInterval: 5.5, maxInterval: 9.5 },
       world: { width: 1800, height: 1200 },
       start: { x: 145, y: 1050 },
       goal: { x: 1630, y: 130 },
@@ -245,6 +253,82 @@
         mushroomCaps: ["#63e2d1", "#b39cff", "#d2e985"],
       },
     },
+    {
+      number: 3,
+      name: "The Lunar Basin",
+      location: "LUNAR BASIN",
+      objective: "Recover all five beacon cores and reach the moon gate through the glowing basin.",
+      briefing: "Level 3 — The Lunar Basin. Follow the moving lights, recover five beacon cores, and reach the moon gate. The marsh is at its darkest; listen for the water and keep your condition intact.",
+      supplyLabel: "BEACON CORES",
+      supplyShortLabel: "CORES",
+      supplyLegend: "BEACON CORE",
+      supplyRewardTitle: "CORE +250",
+      startLabel: "LANDING",
+      exitLabel: "MOON GATE",
+      dangerLabel: "SUNKEN CUT",
+      night: true,
+      moonlight: {
+        shade: "rgba(2, 10, 25, .48)",
+        moonX: 0.72,
+        moonY: 0.13,
+        disk: "#d8f6f1",
+        glow: ["rgba(170, 224, 255, .34)", "rgba(91, 190, 218, .16)", "rgba(48, 132, 170, 0)"],
+      },
+      ambience: { frequency: 176, echoFrequency: 440, volume: 0.032, duration: 0.86, minInterval: 4.8, maxInterval: 8.2 },
+      world: { width: 1800, height: 1200 },
+      start: { x: 145, y: 1050 },
+      goal: { x: 1630, y: 130 },
+      supplyPoints: [
+        { x: 390, y: 920 }, { x: 650, y: 780 }, { x: 930, y: 630 },
+        { x: 1210, y: 470 }, { x: 1470, y: 285 },
+      ],
+      fieldPickups: [
+        { x: 260, y: 990, type: "berry" }, { x: 330, y: 945, type: "ration" },
+        { x: 480, y: 870, type: "medkit" }, { x: 570, y: 830, type: "berry" },
+        { x: 850, y: 680, type: "berry" }, { x: 875, y: 590, type: "medkit" },
+        { x: 1030, y: 570, type: "ration" }, { x: 1285, y: 430, type: "medkit" },
+        { x: 1420, y: 325, type: "ration" }, { x: 1500, y: 240, type: "berry" },
+        { x: 1560, y: 180, type: "medkit" }, { x: 1600, y: 155, type: "ration" },
+      ],
+      dangerRouteNodes: [{ x: 650, y: 780 }, { x: 810, y: 850 }, { x: 930, y: 630 }],
+      recoveryPoints: [{ x: 520, y: 845 }, { x: 1540, y: 210 }],
+      enemyCount: 13,
+      ambientParticleCount: 96,
+      mushroomCount: 72,
+      seed: 3811,
+      palette: {
+        ground: "#081725",
+        earth: ["#0b1c2b", "#102537", "#132c3d", "#0a1a2a", "#173144", "#0d2234"],
+        terrainFlecks: ["rgba(135, 211, 235, .13)", "rgba(3, 14, 29, .3)"],
+        trailEdge: "#102535",
+        trailBorder: "#31566a",
+        trailCenter: "#255064",
+        trailFleck: "rgba(179, 236, 232, .52)",
+        flecks: ["#72aabc", "#5a8eaa", "#9ac9c7", "#496e8b"],
+        grass: ["#28505b", "#3b6870", "#25434f", "#56817c"],
+        particles: ["#a6f5fa", "#8ce9d0", "#c5c6ff", "#e8e3a9"],
+        deepWater: "#041522",
+        shallowWater: "#0a3949",
+        mudColors: ["#101e2b", "#263a42", "#34575a"],
+        water: {
+          deepBank: "#0d2634",
+          shallowBank: "#153b49",
+          deepHighlight: "#0b3549",
+          shallowHighlight: "#1d5b68",
+          deepRipples: ["rgba(177, 232, 255, .78)", "rgba(82, 171, 201, .62)"],
+          shallowRipples: ["rgba(169, 244, 230, .78)", "rgba(87, 190, 186, .62)"],
+          reflection: "rgba(184, 245, 255, .74)",
+          bubble: "rgba(207, 255, 246, .82)",
+        },
+        reedShades: ["#28555c", "#3e7476", "#63928b"],
+        reedBase: "#102834",
+        reedFlower: "#b1a3f4",
+        reedTip: "#9ae4d7",
+        beaconColors: ["#a9f6f1", "#70b9ce", "#e3fded"],
+        fogStops: ["rgba(135, 214, 233, .18)", "rgba(80, 161, 197, .1)"],
+        mushroomCaps: ["#69f0dc", "#9fc8ff", "#d5ec91", "#d3a9ff"],
+      },
+    },
   ];
   let activeLevelIndex = 0;
   let activeLevel = LEVELS[activeLevelIndex];
@@ -323,6 +407,7 @@
   let soundEnabled = true;
   let audioContext = null;
   let audioMaster = null;
+  let atmosphereSoundTimer = 0;
   let touchSprinting = false;
   let interactionPressed = false;
   let levelTransitionTimeout = null;
@@ -707,6 +792,7 @@
     damageCooldown = 0;
     hazardHits = 0;
     hazardHitCooldown = 0;
+    atmosphereSoundTimer = 1.2;
     terrainLayer = null;
     victoryScreen.hidden = true;
 
@@ -1109,6 +1195,17 @@
     playTone(notes[1], 0.19, 0.08, "sine", 0.07);
   }
 
+  function updateAtmosphereAudio(delta) {
+    const ambience = activeLevel.ambience;
+    if (!running || !soundEnabled || !ambience) return;
+    atmosphereSoundTimer -= delta;
+    if (atmosphereSoundTimer > 0) return;
+
+    atmosphereSoundTimer = ambience.minInterval + Math.random() * (ambience.maxInterval - ambience.minInterval);
+    playTone(ambience.frequency, ambience.duration, ambience.volume, "sine");
+    playTone(ambience.echoFrequency, ambience.duration * 0.7, ambience.volume * 0.62, "triangle", 0.18);
+  }
+
   function spawnParticleBurst(x, y, color, count = 10) {
     for (let index = 0; index < count; index++) {
       const angle = Math.PI * 2 * index / count + random() * 0.3;
@@ -1219,7 +1316,7 @@
       coordinates.textContent = "STAMINA EMPTY";
     } else if (activeLevelIndex === 1 && collected === TOTAL_SUPPLIES && activatedSwitchCount() < worldSwitches.length) {
       coordinates.textContent = `RELAYS ${activatedSwitchCount()}/${worldSwitches.length}`;
-    } else if (collected === TOTAL_SUPPLIES && (activeLevelIndex === 0 || isLevelTwoMissionComplete())) {
+    } else if (collected === TOTAL_SUPPLIES && (activeLevelIndex !== 1 || isLevelTwoMissionComplete())) {
       coordinates.textContent = `${activeLevel.exitLabel.toUpperCase()} OPEN`;
     } else {
       const column = String.fromCharCode(65 + Math.min(7, Math.floor(player.x / (WORLD.width / 8))));
@@ -1654,6 +1751,7 @@
 
   function update(delta) {
     elapsed += delta;
+    updateAtmosphereAudio(delta);
     damageCooldown = Math.max(0, damageCooldown - delta);
     hazardHitCooldown = Math.max(0, hazardHitCooldown - delta);
     for (let index = pickupEffects.length - 1; index >= 0; index--) {
@@ -1719,7 +1817,7 @@
       finished = true;
       showMessage("Stamina depleted.", "The tower is still out of reach. Restart the campaign and conserve your reserve for the currents and relays.", "Restart campaign", true);
     } else if (
-      (activeLevelIndex === 0 && collected === TOTAL_SUPPLIES || activeLevelIndex === 1 && isLevelTwoMissionComplete())
+      (activeLevelIndex === 1 ? isLevelTwoMissionComplete() : collected === TOTAL_SUPPLIES)
       && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40
     ) {
       score += 500;
@@ -1753,7 +1851,7 @@
       context.translate(pool.x, pool.y);
       context.rotate(pool.rotation);
       const waterColors = activeLevel.palette.water;
-      for (let ripple = 0; ripple < 4; ripple++) {
+      for (let ripple = 0; ripple < (activeLevel.night ? 5 : 4); ripple++) {
         const phase = time * (0.8 + ripple * 0.13) + pool.phase + ripple * 2.1;
         const x = Math.round((Math.sin(phase) * pool.rx * 0.43) / 3) * 3;
         const y = Math.round((Math.cos(phase * 0.8) * pool.ry * 0.32) / 3) * 3;
@@ -2074,20 +2172,37 @@
     const scale = Math.max(frameWidth / 620, frameHeight / 410);
     const visibleWidth = frameWidth / scale;
     const visibleHeight = frameHeight / scale;
-    const moonX = camera.x + visibleWidth * 0.76 + Math.sin(time * 0.045) * 22;
-    const moonY = camera.y + visibleHeight * 0.16;
+    const moonlight = activeLevel.moonlight || {};
+    const moonX = camera.x + visibleWidth * (moonlight.moonX || 0.76) + Math.sin(time * 0.045) * 22;
+    const moonY = camera.y + visibleHeight * (moonlight.moonY || 0.16);
     const radius = Math.max(260, visibleWidth * 0.68);
 
     context.save();
-    context.fillStyle = "rgba(3, 8, 27, .56)";
+    context.fillStyle = moonlight.shade || "rgba(3, 8, 27, .56)";
     context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
     context.globalCompositeOperation = "screen";
     const moonGlow = context.createRadialGradient(moonX, moonY, 3, moonX, moonY, radius);
-    moonGlow.addColorStop(0, "rgba(132, 177, 235, .27)");
-    moonGlow.addColorStop(0.35, "rgba(92, 139, 202, .13)");
-    moonGlow.addColorStop(1, "rgba(60, 103, 167, 0)");
+    const glowColors = moonlight.glow || ["rgba(132, 177, 235, .27)", "rgba(92, 139, 202, .13)", "rgba(60, 103, 167, 0)"];
+    moonGlow.addColorStop(0, glowColors[0]);
+    moonGlow.addColorStop(0.35, glowColors[1]);
+    moonGlow.addColorStop(1, glowColors[2]);
     context.fillStyle = moonGlow;
     context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
+    context.globalCompositeOperation = "source-over";
+    context.globalAlpha = 0.88;
+    context.fillStyle = moonlight.disk || "#cbdcf5";
+    context.shadowColor = moonlight.disk || "#cbdcf5";
+    context.shadowBlur = 28;
+    context.beginPath();
+    context.arc(moonX, moonY, 20, 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+    context.globalAlpha = 0.24;
+    context.fillStyle = "#557392";
+    context.beginPath();
+    context.arc(moonX - 6, moonY - 5, 5, 0, Math.PI * 2);
+    context.arc(moonX + 7, moonY + 6, 3, 0, Math.PI * 2);
+    context.fill();
     context.restore();
   }
 
@@ -2101,12 +2216,15 @@
       if (glow < 0.12) continue;
       context.globalAlpha = 0.12 + glow * 0.5;
       context.fillStyle = particle.color;
+      context.shadowColor = particle.color;
+      context.shadowBlur = activeLevel.night ? 5 + glow * 8 : 0;
       context.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, particle.size, particle.size);
       if (glow > 0.78) {
         context.globalAlpha = (glow - 0.7) * 0.65;
         context.fillRect(Math.round(x / 2) * 2 - 2, Math.round(y / 2) * 2, 2, 2);
       }
     }
+    context.shadowBlur = 0;
     context.globalAlpha = 1;
   }
 
