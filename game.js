@@ -58,6 +58,7 @@
       number: 1,
       name: "The Forgotten Swamp",
       location: "BLACKWATER MARSH",
+      night: false,
       objective: "Find five supply caches to unlock extraction. Take the safe trail, risk the Gator Cut for its field kit, and plan your rests.",
       briefing: "Find all five caches to unlock extraction. Follow the safe trail, risk the Gator Cut for its field kit, and pause at rest markers to recover.",
       supplyLabel: "SUPPLY CACHES",
@@ -88,6 +89,7 @@
       recoveryPoints: [{ x: 545, y: 278 }, { x: 1080, y: 535 }, { x: 1480, y: 900 }],
       enemyCount: 8,
       ambientParticleCount: 72,
+      mushroomCount: 0,
       seed: 907,
       palette: {
         ground: "#6d8b50",
@@ -104,10 +106,10 @@
     },
     {
       number: 2,
-      name: "The Drowned Causeway",
-      location: "DROWNED CAUSEWAY",
+      name: "The Midnight Marsh",
+      location: "MIDNIGHT MARSH",
       objective: "Recover five signal cells to activate the tower. Follow the raised causeway or take the costly Gator Cut, then reach the tower.",
-      briefing: "Level 2 — The Drowned Causeway. Recover five signal cells to activate the tower. Your condition carries over; use the causeway, field kit, and rest markers wisely.",
+      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over; follow the causeway, use the field kit, and watch for glowing mushrooms in the fog.",
       supplyLabel: "SIGNAL CELLS",
       supplyShortLabel: "CELLS",
       supplyLegend: "SIGNAL CELL",
@@ -115,6 +117,7 @@
       startLabel: "CAMP",
       exitLabel: "TOWER",
       dangerLabel: "GATOR CUT",
+      night: true,
       world: { width: 1800, height: 1200 },
       start: { x: 145, y: 1050 },
       goal: { x: 1630, y: 130 },
@@ -136,18 +139,56 @@
       recoveryPoints: [{ x: 520, y: 845 }, { x: 1080, y: 535 }, { x: 1540, y: 210 }],
       enemyCount: 10,
       ambientParticleCount: 48,
+      mushroomCount: 48,
       seed: 2701,
       palette: {
-        ground: "#536d66",
-        earth: ["#4c635e", "#536d66", "#60736b", "#4a615b", "#657970", "#566b63"],
-        trailEdge: "#293f3c",
-        trailBorder: "#849889",
-        trailCenter: "#a0ad91",
-        flecks: ["#a9b899", "#7f9c88", "#b8b894", "#739083"],
-        grass: ["#647f70", "#8a9b82", "#506f65", "#a0aa8a"],
-        particles: ["#b5dfcd", "#c6ddaa", "#d9d19a"],
-        deepWater: "#193e4d",
-        shallowWater: "#35666c",
+        ground: "#0b1426",
+        earth: ["#101c32", "#14233d", "#182943", "#0d1a31", "#1b2c47", "#13213a"],
+        terrainFlecks: ["rgba(134, 171, 219, .12)", "rgba(1, 7, 23, .3)"],
+        trailEdge: "#101a2d",
+        trailBorder: "#334765",
+        trailCenter: "#273b5b",
+        trailFleck: "rgba(170, 205, 235, .48)",
+        flecks: ["#7891b3", "#5f7c9f", "#9aa9be", "#526d8a"],
+        grass: ["#304850", "#46605c", "#253d49", "#596a68"],
+        particles: ["#a6d9ff", "#9af0dc", "#c6b5ff"],
+        deepWater: "#061327",
+        shallowWater: "#103554",
+        mudColors: ["#10192a", "#292b3b", "#3b3d51"],
+        water: {
+          deepBank: "#102139",
+          shallowBank: "#1d3140",
+          deepHighlight: "#102949",
+          shallowHighlight: "#1b4c69",
+          deepRipples: ["rgba(163, 205, 244, .72)", "rgba(81, 143, 196, .56)"],
+          shallowRipples: ["rgba(169, 225, 238, .72)", "rgba(87, 169, 197, .58)"],
+          reflection: "rgba(173, 220, 250, .68)",
+          bubble: "rgba(190, 228, 255, .76)",
+        },
+        canopyShades: [
+          ["#101b31", "#1c2c48", "#29405e", "#58728e"],
+          ["#121e34", "#20334e", "#314963", "#68809a"],
+          ["#111a30", "#1c3049", "#2b4662", "#71869b"],
+          ["#0f1b30", "#1a2a46", "#29415e", "#536f8c"],
+        ],
+        reedShades: ["#28464e", "#38565d", "#506a69"],
+        reedBase: "#111e31",
+        reedFlower: "#a998e1",
+        reedTip: "#79c8c0",
+        stoneShades: [
+          ["#222d43", "#35445d", "#596a82"],
+          ["#27334a", "#3d4c65", "#68788d"],
+          ["#202e43", "#354a5b", "#607789"],
+        ],
+        logShades: [
+          ["#202438", "#34374e", "#51536a", "#58706e"],
+          ["#1c2638", "#303a4d", "#4a576b", "#5d776e"],
+          ["#25273a", "#3d3a50", "#5a5269", "#64756c"],
+        ],
+        enemyShades: ["#414267", "#292d4b", "#b9edff"],
+        beaconColors: ["#a6e9ff", "#72b7e7", "#d9f6ff"],
+        fogStops: ["rgba(147, 177, 219, .15)", "rgba(94, 132, 186, .085)"],
+        mushroomCaps: ["#63e2d1", "#b39cff", "#d2e985"],
       },
     },
   ];
@@ -191,6 +232,7 @@
   const pickupEffects = [];
   const ambientParticles = [];
   const burstParticles = [];
+  const mushroomClusters = [];
   const enemies = [];
   const pools = [];
   const trees = [];
@@ -398,10 +440,27 @@
         color: activeLevel.palette.particles[Math.floor(random() * activeLevel.palette.particles.length)],
       });
     }
+    for (let index = 0; index < activeLevel.mushroomCount; index++) {
+      let x = 30 + random() * (WORLD.width - 60);
+      let y = 30 + random() * (WORLD.height - 60);
+      let attempts = 0;
+      while (isNearRoute(x, y, 42) && attempts < 24) {
+        x = 30 + random() * (WORLD.width - 60);
+        y = 30 + random() * (WORLD.height - 60);
+        attempts++;
+      }
+      mushroomClusters.push({
+        x,
+        y,
+        scale: 0.75 + random() * 0.65,
+        phase: random() * Math.PI * 2,
+        tint: Math.floor(random() * activeLevel.palette.mushroomCaps.length),
+      });
+    }
   }
 
   function clearLevelWorld() {
-    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
       entities.length = 0;
     }
     collisionGrid.clear();
@@ -573,7 +632,7 @@
     target.lineWidth = 67;
     target.stroke();
     traceTrail();
-    target.strokeStyle = "rgba(187, 204, 119, .48)";
+    target.strokeStyle = palette.trailFleck || "rgba(187, 204, 119, .48)";
     target.lineWidth = 2;
     target.setLineDash([5, 15]);
     target.stroke();
@@ -621,6 +680,8 @@
     ground.fillRect(0, 0, WORLD.width, WORLD.height);
 
     const earthTones = activeLevel.palette.earth;
+    const terrainFlecks = activeLevel.palette.terrainFlecks
+      || ["rgba(151, 164, 91, .16)", "rgba(12, 31, 24, .19)"];
     for (let y = 0; y < WORLD.height; y += 24) {
       for (let x = 0; x < WORLD.width; x += 24) {
         const tone = earthTones[Math.floor(random() * earthTones.length)];
@@ -630,27 +691,52 @@
         ground.globalAlpha = 1;
 
         for (let fleck = 0; fleck < 3; fleck++) {
-          const color = random() > 0.52 ? "rgba(151, 164, 91, .16)" : "rgba(12, 31, 24, .19)";
-          ground.fillStyle = color;
+          ground.fillStyle = terrainFlecks[random() > 0.52 ? 0 : 1];
           ground.fillRect(x + Math.floor(random() * 7) * 3, y + Math.floor(random() * 7) * 3, 3, 3);
         }
       }
     }
 
+    const mudColors = activeLevel.palette.mudColors || ["#52663e", "#796640", "#8d7747"];
     for (const patch of mudPatches) {
-      drawPixelEllipse(ground, patch.x, patch.y, patch.rx + 6, patch.ry + 4, "#52663e", 5);
-      drawPixelEllipse(ground, patch.x, patch.y, patch.rx, patch.ry, "#796640", 5);
-      drawPixelEllipse(ground, patch.x - 3, patch.y - 2, patch.rx * 0.62, patch.ry * 0.53, "#8d7747", 5);
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx + 6, patch.ry + 4, mudColors[0], 5);
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx, patch.ry, mudColors[1], 5);
+      drawPixelEllipse(ground, patch.x - 3, patch.y - 2, patch.rx * 0.62, patch.ry * 0.53, mudColors[2], 5);
     }
 
+    const waterColors = activeLevel.palette.water;
     for (const pool of pools) {
       ground.save();
       ground.translate(pool.x, pool.y);
       ground.rotate(pool.rotation);
-      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, pool.depth ? "#516d4c" : "#667f4c", 6);
+      drawPixelEllipse(
+        ground,
+        0,
+        0,
+        pool.rx + 9,
+        pool.ry + 7,
+        waterColors ? (pool.depth ? waterColors.deepBank : waterColors.shallowBank) : (pool.depth ? "#516d4c" : "#667f4c"),
+        6,
+      );
       drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, pool.depth ? activeLevel.palette.deepWater : activeLevel.palette.shallowWater, 6);
-      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, pool.depth ? "#2a5b63" : "#4a8d7b", 6);
-      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, pool.depth ? "rgba(177, 209, 195, .34)" : "rgba(197, 221, 151, .42)", 3);
+      drawPixelEllipse(
+        ground,
+        -3,
+        -2,
+        pool.rx * 0.72,
+        pool.ry * 0.67,
+        waterColors ? (pool.depth ? waterColors.deepHighlight : waterColors.shallowHighlight) : (pool.depth ? "#2a5b63" : "#4a8d7b"),
+        6,
+      );
+      drawPixelEllipse(
+        ground,
+        -pool.rx * 0.22,
+        -pool.ry * 0.28,
+        pool.rx * 0.26,
+        3,
+        waterColors ? (pool.depth ? "rgba(173, 220, 250, .34)" : "rgba(190, 228, 255, .42)") : (pool.depth ? "rgba(177, 209, 195, .34)" : "rgba(197, 221, 151, .42)"),
+        3,
+      );
       ground.restore();
     }
 
@@ -1203,22 +1289,28 @@
       context.save();
       context.translate(pool.x, pool.y);
       context.rotate(pool.rotation);
+      const waterColors = activeLevel.palette.water;
       for (let ripple = 0; ripple < 4; ripple++) {
         const phase = time * (0.8 + ripple * 0.13) + pool.phase + ripple * 2.1;
         const x = Math.round((Math.sin(phase) * pool.rx * 0.43) / 3) * 3;
         const y = Math.round((Math.cos(phase * 0.8) * pool.ry * 0.32) / 3) * 3;
         const shimmer = 0.5 + Math.sin(phase * 1.7) * 0.5;
         const width = 7 + ripple * 3 + Math.round(shimmer * 4);
-        context.fillStyle = pool.depth
-          ? (ripple === 0 ? "rgba(169, 205, 190, .62)" : "rgba(102, 166, 164, .46)")
-          : (ripple === 0 ? "rgba(207, 220, 159, .68)" : "rgba(117, 180, 145, .52)");
+        const ripples = waterColors
+          ? (pool.depth ? waterColors.deepRipples : waterColors.shallowRipples)
+          : pool.depth
+            ? ["rgba(169, 205, 190, .62)", "rgba(102, 166, 164, .46)"]
+            : ["rgba(207, 220, 159, .68)", "rgba(117, 180, 145, .52)"];
+        context.fillStyle = ripples[ripple === 0 ? 0 : 1];
         context.globalAlpha = 0.55 + shimmer * 0.45;
         context.fillRect(x, y, width, 2);
         context.fillStyle = "rgba(14, 43, 39, .65)";
         context.fillRect(x + 3, y + 3, width - 3, 2);
       }
       context.globalAlpha = 0.35 + (0.5 + Math.sin(time * 1.15 + pool.phase) * 0.5) * 0.3;
-      context.fillStyle = pool.depth ? "rgba(180, 218, 202, .5)" : "rgba(222, 229, 160, .55)";
+      context.fillStyle = waterColors
+        ? waterColors.reflection
+        : pool.depth ? "rgba(180, 218, 202, .5)" : "rgba(222, 229, 160, .55)";
       context.fillRect(
         Math.round((Math.sin(time * 0.62 + pool.phase) * pool.rx * 0.28) / 3) * 3,
         Math.round((Math.cos(time * 0.48 + pool.phase) * pool.ry * 0.18) / 3) * 3,
@@ -1228,7 +1320,7 @@
 
       const bubblePhase = time * 0.9 + pool.phase;
       if (Math.sin(bubblePhase) > 0.84) {
-        context.fillStyle = "rgba(194, 219, 154, .7)";
+        context.fillStyle = waterColors ? waterColors.bubble : "rgba(194, 219, 154, .7)";
         context.fillRect(Math.round(Math.cos(bubblePhase * 2) * pool.rx * 0.3), Math.round(Math.sin(bubblePhase * 3) * pool.ry * 0.3), 3, 3);
       }
       context.restore();
@@ -1240,21 +1332,24 @@
       if (bubble > 0.93) {
         const x = Math.round((patch.x + Math.cos(time + patch.phase) * patch.rx * 0.42) / 3) * 3;
         const y = Math.round((patch.y + Math.sin(time * 0.7 + patch.phase) * patch.ry * 0.38) / 3) * 3;
-        context.fillStyle = "rgba(190, 160, 96, .7)";
+        context.fillStyle = activeLevel.night ? "rgba(162, 197, 230, .7)" : "rgba(190, 160, 96, .7)";
         context.fillRect(x, y, 4, 2);
-        context.fillStyle = "rgba(39, 39, 27, .72)";
+        context.fillStyle = activeLevel.night ? "rgba(21, 33, 54, .82)" : "rgba(39, 39, 27, .72)";
         context.fillRect(x + 3, y + 2, 5, 2);
       }
     }
   }
 
   function drawTree(tree, time) {
-    const shades = [
+    const defaultShades = [
       ["#31563a", "#426c41", "#63884a", "#a9ba62"],
       ["#365a3b", "#4b7445", "#6d914c", "#b2be68"],
       ["#3b5d3b", "#537947", "#77954e", "#c0c36d"],
       ["#2f533a", "#416b43", "#61874b", "#9fb85e"],
-    ][tree.tint];
+    ];
+    const shades = activeLevel.palette.canopyShades
+      ? activeLevel.palette.canopyShades[tree.tint]
+      : defaultShades[tree.tint];
     const x = Math.round(tree.x / 3) * 3;
     const sway = Math.round(Math.sin(time * 1.35 + tree.phase) * 1.5) * 2;
     const size = Math.round(tree.size / 3) * 3;
@@ -1307,19 +1402,22 @@
   }
 
   function drawReed(reed, time) {
-    const greens = ["#557b45", "#688747", "#789052"];
+    const greens = activeLevel.palette.reedShades || ["#557b45", "#688747", "#789052"];
+    const baseColor = activeLevel.palette.reedBase || "#263e2b";
+    const flowerColor = activeLevel.palette.reedFlower || "#79523a";
+    const tipColor = activeLevel.palette.reedTip || "#91a05a";
     const x = Math.round(reed.x / 3) * 3;
     const y = Math.round(reed.y / 3) * 3;
     const height = Math.round(reed.height / 3) * 3;
     const sway = Math.round(Math.sin(time * 1.7 + reed.phase) * 1.5) * 2;
-    context.fillStyle = "#263e2b";
+    context.fillStyle = baseColor;
     context.fillRect(x - 5, y - 2, 13, 4);
     for (let stalk = 0; stalk < 3; stalk++) {
       const stalkX = x + (stalk - 1) * 4 + sway;
       const stalkHeight = height * (stalk === 1 ? 1 : 0.72);
       context.fillStyle = greens[reed.tint];
       context.fillRect(stalkX, y - stalkHeight, 2, stalkHeight);
-      context.fillStyle = stalk === 1 ? "#79523a" : "#91a05a";
+      context.fillStyle = stalk === 1 ? flowerColor : tipColor;
       context.fillRect(stalkX - (stalk === 1 ? 1 : 3), y - stalkHeight - 4, stalk === 1 ? 4 : 7, 4);
       context.fillStyle = greens[(reed.tint + 1) % greens.length];
       context.fillRect(stalkX - 6 + sway, y - stalkHeight * 0.55, 7, 2);
@@ -1328,11 +1426,14 @@
   }
 
   function drawStone(stone, time) {
-    const gray = [
+    const defaultShades = [
       ["#343f36", "#566051", "#78806b"],
       ["#39433b", "#616856", "#909179"],
       ["#343d3a", "#53635a", "#7d8978"],
-    ][stone.tint];
+    ];
+    const gray = activeLevel.palette.stoneShades
+      ? activeLevel.palette.stoneShades[stone.tint]
+      : defaultShades[stone.tint];
     const x = Math.round(stone.x / 3) * 3;
     const y = Math.round(stone.y / 3) * 3;
     const size = Math.max(6, Math.round(stone.size / 3) * 3);
@@ -1352,11 +1453,14 @@
   }
 
   function drawLog(log, time) {
-    const barks = [
+    const defaultShades = [
       ["#403b2c", "#705a39", "#9b7948", "#677747"],
       ["#393b30", "#65523a", "#8d7046", "#74864c"],
       ["#493e2e", "#765c3a", "#a0804d", "#73854c"],
-    ][log.tint];
+    ];
+    const barks = activeLevel.palette.logShades
+      ? activeLevel.palette.logShades[log.tint]
+      : defaultShades[log.tint];
     const length = Math.round(log.length / 3) * 3;
     const width = Math.max(6, Math.round(log.width / 3) * 3);
     const half = length / 2;
@@ -1396,12 +1500,52 @@
       if (!isVisible(x, y, 220)) continue;
       const width = 230 + bank * 20;
       const fog = context.createRadialGradient(x, y, 8, x, y, width);
-      fog.addColorStop(0, "rgba(174, 202, 166, .105)");
-      fog.addColorStop(0.5, "rgba(150, 182, 151, .055)");
+      const fogStops = activeLevel.palette.fogStops
+        || ["rgba(174, 202, 166, .105)", "rgba(150, 182, 151, .055)"];
+      fog.addColorStop(0, fogStops[0]);
+      fog.addColorStop(0.5, fogStops[1]);
       fog.addColorStop(1, "rgba(150, 182, 151, 0)");
       context.fillStyle = fog;
       context.fillRect(x - width, y - 52, width * 2, 104);
     }
+    context.restore();
+  }
+
+  function drawNightShadows() {
+    context.save();
+    context.fillStyle = "rgba(1, 5, 17, .42)";
+    for (const tree of trees) {
+      if (!isVisible(tree.x, tree.y, tree.size * 3)) continue;
+      const size = tree.size;
+      context.beginPath();
+      context.moveTo(tree.x - size * 0.68, tree.y + size * 0.3);
+      context.lineTo(tree.x + size * 0.68, tree.y + size * 0.3);
+      context.lineTo(tree.x - size * 0.75, tree.y + size * 2.8);
+      context.lineTo(tree.x - size * 2.3, tree.y + size * 2.5);
+      context.closePath();
+      context.fill();
+    }
+    context.restore();
+  }
+
+  function drawNightAtmosphere(time) {
+    const scale = Math.max(frameWidth / 620, frameHeight / 410);
+    const visibleWidth = frameWidth / scale;
+    const visibleHeight = frameHeight / scale;
+    const moonX = camera.x + visibleWidth * 0.76 + Math.sin(time * 0.045) * 22;
+    const moonY = camera.y + visibleHeight * 0.16;
+    const radius = Math.max(260, visibleWidth * 0.68);
+
+    context.save();
+    context.fillStyle = "rgba(3, 8, 27, .56)";
+    context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
+    context.globalCompositeOperation = "screen";
+    const moonGlow = context.createRadialGradient(moonX, moonY, 3, moonX, moonY, radius);
+    moonGlow.addColorStop(0, "rgba(132, 177, 235, .27)");
+    moonGlow.addColorStop(0.35, "rgba(92, 139, 202, .13)");
+    moonGlow.addColorStop(1, "rgba(60, 103, 167, 0)");
+    context.fillStyle = moonGlow;
+    context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
     context.restore();
   }
 
@@ -1422,6 +1566,39 @@
       }
     }
     context.globalAlpha = 1;
+  }
+
+  function drawMushrooms(time) {
+    const caps = activeLevel.palette.mushroomCaps;
+    for (const cluster of mushroomClusters) {
+      if (!isVisible(cluster.x, cluster.y, 38 * cluster.scale)) continue;
+      const pulse = 0.72 + Math.sin(time * 2.2 + cluster.phase) * 0.2;
+      const cap = caps[cluster.tint];
+      context.save();
+      context.translate(cluster.x, cluster.y);
+      context.globalAlpha = pulse;
+      context.shadowColor = cap;
+      context.shadowBlur = 17;
+
+      for (let mushroom = 0; mushroom < 3; mushroom++) {
+        const offsetX = (mushroom - 1) * 13 * cluster.scale;
+        const height = (8 + (mushroom === 1 ? 4 : 0)) * cluster.scale;
+        const width = (7 + (mushroom === 1 ? 3 : 0)) * cluster.scale;
+        context.fillStyle = "#b8c8d2";
+        context.fillRect(offsetX - 1, -height + 2, 3 * cluster.scale, height);
+        context.fillStyle = cap;
+        context.fillRect(offsetX - width / 2, -height, width, 4 * cluster.scale);
+        context.fillRect(offsetX - width / 2 + 2, -height - 2 * cluster.scale, width - 4, 2 * cluster.scale);
+        context.fillStyle = "rgba(240, 248, 255, .8)";
+        context.fillRect(offsetX - 1, -height - cluster.scale, 2 * cluster.scale, cluster.scale);
+      }
+
+      context.shadowBlur = 0;
+      context.globalAlpha = pulse * 0.34;
+      context.fillStyle = cap;
+      context.fillRect(-18 * cluster.scale, 2, 36 * cluster.scale, 3 * cluster.scale);
+      context.restore();
+    }
   }
 
   function drawSunlight(time) {
@@ -1660,19 +1837,22 @@
   }
 
   function drawBeacon(time) {
+    const beaconColors = activeLevel.palette.beaconColors || ["#d4f58d", "#a8cf86", "#f3f0b4"];
     context.save();
     context.translate(GOAL.x, GOAL.y);
     const pulse = 0.65 + Math.sin(time * 3) * .17;
-    context.strokeStyle = `rgba(174, 231, 153, ${pulse * .62})`;
+    context.strokeStyle = activeLevel.night
+      ? `rgba(133, 216, 255, ${pulse * .72})`
+      : `rgba(174, 231, 153, ${pulse * .62})`;
     context.lineWidth = 2;
     context.beginPath();
     context.arc(0, 0, 21 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
     context.stroke();
-    context.fillStyle = collected === TOTAL_SUPPLIES ? "#d4f58d" : "#a8cf86";
+    context.fillStyle = collected === TOTAL_SUPPLIES ? beaconColors[0] : beaconColors[1];
     context.beginPath();
     context.arc(0, 0, 8, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#f3f0b4";
+    context.fillStyle = beaconColors[2];
     context.font = "10px monospace";
     context.textAlign = "center";
     context.fillText(activeLevel.exitLabel, 0, -27);
@@ -1683,6 +1863,7 @@
   }
 
   function drawEnemy(enemy, time) {
+    const enemyShades = activeLevel.palette.enemyShades || ["#a96353", "#79493d", "#f3d9a1"];
     const wobble = Math.round(Math.sin(time * 5 + enemy.phase) * 2);
     const x = Math.round(enemy.x / 2) * 2;
     const y = Math.round((enemy.y + wobble) / 2) * 2;
@@ -1690,15 +1871,15 @@
     context.fillStyle = "rgba(8, 18, 15, .4)";
     context.fillRect(x - 15, y + 6, 32, 8);
     context.fillRect(x - 21, y + 9, 8, 3);
-    context.fillStyle = "#a96353";
+    context.fillStyle = enemyShades[0];
     context.fillRect(x - 13, y - 6, 26, 13);
     context.fillRect(x - 8, y - 10, 16, 5);
     context.fillRect(x - 18, y - 2, 6, 6);
     context.fillRect(x + 12, y - 2, 6, 6);
-    context.fillStyle = "#79493d";
+    context.fillStyle = enemyShades[1];
     context.fillRect(x - 8, y + 7, 5, 4);
     context.fillRect(x + 5, y + 7, 5, 4);
-    context.fillStyle = "#f3d9a1";
+    context.fillStyle = enemyShades[2];
     context.fillRect(x - 7, y - 3, 3, 3);
     context.fillRect(x + 4, y - 3, 3, 3);
     context.restore();
@@ -1755,10 +1936,13 @@
     context.scale(scale, scale);
     context.translate(-camera.x, -camera.y);
     drawBackground(time / 1000);
-    drawSunlight(time / 1000);
+    if (activeLevel.night) drawNightShadows();
+    else drawSunlight(time / 1000);
     drawWorldDetails(time / 1000);
+    if (activeLevel.night) drawNightAtmosphere(time / 1000);
     drawFog(time / 1000);
     drawAmbientParticles(time / 1000);
+    if (activeLevel.night) drawMushrooms(time / 1000);
     drawDangerRoute();
     drawRecoveryPoints(time / 1000);
     if (isVisible(START.x, START.y, 52)) drawStartMarker();

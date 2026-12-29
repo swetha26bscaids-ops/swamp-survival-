@@ -1,6 +1,6 @@
 # Swamp Survival
 
-A small, responsive two-level top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. Explore the sunny Forgotten Swamp and the colder Drowned Causeway, each with its own objectives, route choices, and extraction point. No build step or dependencies are required.
+A small, responsive two-level top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. Explore the sunny Forgotten Swamp, then enter the moonlit Midnight Marsh, where deep-blue water, drifting fog, and glowing mushrooms give the second level a new atmosphere. No build step or dependencies are required.
 
 ## Run it
 
@@ -22,13 +22,14 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Balance: walking drains 2.4 stamina/sec, sprinting 18/sec, and resting restores 22/sec after a 0.85-second delay. Exhaustion clears at 20 stamina; supply caches restore 20.
 - Collect the 16 animated field items along the trail: berries restore up to 22 stamina (+100 points), first-aid kits restore up to 22 condition (+150), and rations restore up to 14 stamina and 8 condition (+125). The Gator Cut's field kit restores up to 25 stamina and 15 condition (+400); caches award 250 points and extraction awards 500.
 - Watch the field score and bonus-find counter in the mission panel. Pickups play distinct generated tones when sound is enabled.
-- Rippling pools, wind-swayed grass, drifting fireflies, and short pickup and impact particle bursts bring both swamps to life.
+- Rippling pools, wind-swayed grass, drifting fireflies, and short pickup and impact particle bursts bring the first swamp to life.
+- Level 2 changes to a midnight palette with moonlight, long shadows, blue fog and water, and pulsing bioluminescent mushrooms.
 - The green trail is the safer route. The marked Gator Cut offers the field kit but slows you by 10% and drains 75% more stamina. Three one-use rest markers restore up to 38 stamina and 12 condition (+100 points) after you stand still nearby for 1.5 seconds.
 - Collect all five supply caches to unlock the extraction beacon. Plan your route and save enough stamina and condition to reach it.
-- The campaign has two distinct levels: The Forgotten Swamp and The Drowned Causeway. Each has its own objective, map route, palette, supplies, and exit.
+- The campaign has two distinct levels: The Forgotten Swamp and The Midnight Marsh. Each has its own objective, map route, palette, supplies, and exit.
 - Completing Level 1 opens a victory score summary. Continue immediately or let the game automatically load and start Level 2 after seven seconds; condition and stamina carry forward.
 - The Level 2 briefing fades in before play resumes; reduced-motion settings disable the added screen-transition animations.
-- The Level 2 tower requires all five signal cells. Completing it shows the final campaign score and lets you restart the expedition.
+- The Midnight Marsh tower requires all five signal cells. Completing it shows the final campaign score and lets you restart the expedition.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
 - Fallen logs and rocks use solid hitboxes; deep pools are impassable, while shallow water can be crossed.
 - Mud patches slow movement and increase stamina drain, so stay on the grassy trail when you can.
