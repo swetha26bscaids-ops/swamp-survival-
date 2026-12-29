@@ -3,6 +3,15 @@
 
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
+  const gameShell = document.querySelector(".game-shell");
+  const mainMenu = document.querySelector("#main-menu");
+  const menuStartButton = document.querySelector("#menu-start");
+  const instructionsButton = document.querySelector("#menu-instructions");
+  const soundButton = document.querySelector("#sound-toggle");
+  const soundLabel = document.querySelector("#sound-label");
+  const exitButton = document.querySelector("#menu-exit");
+  const instructionsDialog = document.querySelector("#instructions-dialog");
+  const exitDialog = document.querySelector("#exit-dialog");
   const message = document.querySelector("#game-message");
   const messageTitle = document.querySelector("#message-title");
   const messageCopy = document.querySelector("#message-copy");
@@ -35,6 +44,9 @@
   let damageCooldown = 0;
   let frameWidth = 0;
   let frameHeight = 0;
+  let soundEnabled = true;
+  let audioContext = null;
+  let audioMaster = null;
 
   let seed = 907;
   function random() {
@@ -128,8 +140,63 @@
     if (finished) restart();
     running = true;
     lastFrame = 0;
+    if (soundEnabled) setSoundEnabled(true);
     message.classList.add("is-hidden");
     requestAnimationFrame(tick);
+  }
+
+  function setSoundEnabled(enabled) {
+    soundEnabled = enabled;
+    soundButton.setAttribute("aria-pressed", String(enabled));
+    soundLabel.textContent = enabled ? "SOUND ON" : "SOUND OFF";
+
+    if (enabled && !audioContext) {
+      if (!window.AudioContext) {
+        soundEnabled = false;
+        soundButton.setAttribute("aria-pressed", "false");
+        soundLabel.textContent = "SOUND UNAVAILABLE";
+        soundButton.disabled = true;
+        return;
+      }
+
+      audioContext = new window.AudioContext();
+      audioMaster = audioContext.createGain();
+      audioMaster.gain.value = 0;
+      audioMaster.connect(audioContext.destination);
+
+      for (const [frequency, volume] of [[54, 0.19], [81, 0.07]]) {
+        const oscillator = audioContext.createOscillator();
+        const voiceGain = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        voiceGain.gain.value = volume;
+        oscillator.connect(voiceGain);
+        voiceGain.connect(audioMaster);
+        oscillator.start();
+      }
+    }
+
+    if (!audioContext) return;
+    const now = audioContext.currentTime;
+    audioMaster.gain.cancelScheduledValues(now);
+    audioMaster.gain.setTargetAtTime(enabled ? 0.28 : 0, now, 0.2);
+    if (enabled && audioContext.state === "suspended") audioContext.resume();
+  }
+
+  function playTone(frequency, duration, volume) {
+    if (!soundEnabled || !audioContext) return;
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(40, frequency * 0.72), now + duration);
+    envelope.gain.setValueAtTime(volume, now);
+    envelope.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(envelope);
+    envelope.connect(audioMaster);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
   }
 
   function updateHud() {
@@ -189,6 +256,7 @@
       if (distance < player.radius + enemy.radius && damageCooldown <= 0) {
         player.health = Math.max(0, player.health - 17);
         damageCooldown = 1.05;
+        playTone(115, 0.3, 0.2);
       }
     }
   }
@@ -199,7 +267,9 @@
       supply.found = true;
       collected++;
       player.energy = Math.min(100, player.energy + 16);
+      playTone(620, 0.24, 0.16);
       if (collected === TOTAL_SUPPLIES) {
+        playTone(850, 0.42, 0.13);
         coordinates.textContent = "BEACON UNLOCKED";
       }
     }
@@ -221,10 +291,12 @@
     if (player.health <= 0) {
       running = false;
       finished = true;
+      playTone(82, 0.65, 0.17);
       showMessage("The marsh takes you.", `You recovered ${collected} of ${TOTAL_SUPPLIES} caches in ${elapsedTime.textContent}. Take a breath and try again.`, "Try again", true);
     } else if (collected === TOTAL_SUPPLIES && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40) {
       running = false;
       finished = true;
+      playTone(740, 0.55, 0.16);
       showMessage("You made it out.", `All caches recovered. Rescue reached in ${elapsedTime.textContent}. Not bad for a day in the marsh.`, "Play again", true);
     }
     updateHud();
@@ -406,12 +478,32 @@
 
   document.addEventListener("keydown", (event) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+    if (!mainMenu.hidden) return;
     if (event.key === " " && !running && !finished) begin();
     keys.add(event.key);
   });
   document.addEventListener("keyup", (event) => keys.delete(event.key));
   window.addEventListener("blur", () => { keys.clear(); heldDirections.clear(); });
   window.addEventListener("resize", resizeCanvas);
+  menuStartButton.addEventListener("click", () => {
+    mainMenu.hidden = true;
+    gameShell.inert = false;
+    begin();
+    canvas.focus();
+  });
+  instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
+  soundButton.addEventListener("click", () => setSoundEnabled(!soundEnabled));
+  exitButton.addEventListener("click", () => exitDialog.showModal());
+  document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.querySelector(`#${button.dataset.closeDialog}`).close();
+    });
+  });
+  [instructionsDialog, exitDialog].forEach((dialog) => {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
   startButton.addEventListener("click", begin);
   restartButton.addEventListener("click", restart);
 

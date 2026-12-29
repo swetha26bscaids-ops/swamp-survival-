@@ -6,6 +6,13 @@ A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScr
 
 Open `index.html` in a modern browser, or serve this folder with any static file server.
 
+## Main menu
+
+- **Enter the Marsh** starts the game.
+- **Field Guide** opens the controls and survival tips.
+- **Sound** toggles the generated ambient drone and gameplay sound effects.
+- **Exit** explains how to leave; browsers do not let a page close its own tab.
+
 ## Play
 
 - Press **Enter the marsh** to begin.
