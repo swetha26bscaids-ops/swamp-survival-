@@ -26,6 +26,8 @@
   const staminaMeter = document.querySelector("#stamina-meter");
   const staminaStatus = document.querySelector("#stamina-status");
   const sprintButton = document.querySelector("#sprint-toggle");
+  const scoreValue = document.querySelector("#score-value");
+  const pickupCount = document.querySelector("#pickup-count");
 
   const WORLD = { width: 1800, height: 1200 };
   const START = { x: 145, y: 150 };
@@ -34,8 +36,24 @@
     { x: 420, y: 230 }, { x: 700, y: 355 }, { x: 965, y: 470 },
     { x: 1220, y: 620 }, { x: 1450, y: 805 },
   ];
+  const FIELD_PICKUPS = [
+    { x: 285, y: 186, type: "berry" }, { x: 365, y: 211, type: "ration" },
+    { x: 500, y: 270, type: "medkit" }, { x: 580, y: 312, type: "berry" },
+    { x: 660, y: 338, type: "ration" }, { x: 775, y: 397, type: "berry" },
+    { x: 875, y: 447, type: "medkit" }, { x: 1035, y: 507, type: "ration" },
+    { x: 1140, y: 575, type: "berry" }, { x: 1285, y: 671, type: "medkit" },
+    { x: 1360, y: 728, type: "berry" }, { x: 1410, y: 773, type: "ration" },
+    { x: 1500, y: 866, type: "berry" }, { x: 1560, y: 928, type: "medkit" },
+    { x: 1600, y: 980, type: "ration" },
+  ];
+  const FIELD_ITEM_REWARDS = {
+    berry: { stamina: 22, health: 0, points: 100, color: "#ef8b79", title: "BERRIES +100" },
+    medkit: { stamina: 0, health: 22, points: 150, color: "#e8ead7", title: "FIRST AID +150" },
+    ration: { stamina: 14, health: 8, points: 125, color: "#e9c878", title: "RATIONS +125" },
+  };
   const ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
   const TOTAL_SUPPLIES = 5;
+  const TOTAL_FIELD_PICKUPS = FIELD_PICKUPS.length;
   const COLLISION_CELL_SIZE = 64;
   const SPRINT_SPEED = 238;
   const EXHAUSTED_SPEED = 78;
@@ -55,6 +73,8 @@
   };
   const camera = { x: 0, y: 0 };
   const supplies = [];
+  const collectibles = [];
+  const pickupEffects = [];
   const enemies = [];
   const pools = [];
   const trees = [];
@@ -68,6 +88,8 @@
   let running = false;
   let finished = false;
   let collected = 0;
+  let collectedPickups = 0;
+  let score = 0;
   let elapsed = 0;
   let lastFrame = 0;
   let damageCooldown = 0;
@@ -102,6 +124,9 @@
   function createWorld() {
     for (const point of SUPPLY_POINTS) {
       supplies.push({ x: point.x, y: point.y, found: false, phase: random() * Math.PI * 2 });
+    }
+    for (const pickup of FIELD_PICKUPS) {
+      collectibles.push({ ...pickup, found: false, phase: random() * Math.PI * 2 });
     }
 
     for (let index = 0; index < 8; index++) {
@@ -236,6 +261,7 @@
       { x: START.x, y: START.y, radius: 48 },
       { x: GOAL.x, y: GOAL.y, radius: 52 },
       ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
+      ...collectibles.map((pickup) => ({ x: pickup.x, y: pickup.y, radius: 32 })),
     ];
 
     function addObstacle(obstacle) {
@@ -442,16 +468,20 @@
     touchSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     collected = 0;
+    collectedPickups = 0;
+    score = 0;
     elapsed = 0;
     damageCooldown = 0;
     finished = false;
     supplies.forEach((supply) => { supply.found = false; });
+    collectibles.forEach((pickup) => { pickup.found = false; });
+    pickupEffects.length = 0;
     enemies.forEach((enemy, index) => {
       enemy.x = 390 + (index * 167) % 1160;
       enemy.y = 170 + (index * 113) % 830;
     });
     updateHud();
-    showMessage("Find your way out.", "Follow the grass trail, collect all 5 caches, and reach the exit. Sprint carefully and rest to recover your stamina.", "Enter the marsh", true);
+    showMessage("Find your way out.", "Follow the grass trail, gather caches and glowing field items for supplies and points, then reach the exit. Sprint carefully and rest to recover.", "Enter the marsh", true);
     render();
   }
 
@@ -526,6 +556,18 @@
     oscillator.stop(now + duration);
   }
 
+  function playPickupSound(type) {
+    const notes = {
+      berry: [740, 990],
+      medkit: [440, 660],
+      ration: [540, 810],
+      cache: [620, 850],
+    }[type];
+    if (!notes) return;
+    playTone(notes[0], 0.16, 0.13);
+    playTone(notes[1], 0.22, 0.1);
+  }
+
   function updateHud() {
     const health = Math.max(0, Math.round(player.health));
     const stamina = Math.max(0, Math.round(player.stamina));
@@ -556,6 +598,8 @@
     }
     if (staminaStatus.textContent !== staminaMessage) staminaStatus.textContent = staminaMessage;
     supplyCount.textContent = String(collected);
+    pickupCount.textContent = `${collectedPickups}/${TOTAL_FIELD_PICKUPS}`;
+    scoreValue.textContent = String(score).padStart(5, "0");
     const minute = Math.floor(elapsed / 60).toString().padStart(2, "0");
     const second = Math.floor(elapsed % 60).toString().padStart(2, "0");
     elapsedTime.textContent = `${minute}:${second}`;
@@ -717,8 +761,10 @@
       supply.found = true;
       collected++;
       player.stamina = Math.min(100, player.stamina + 20);
+      score += 250;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
-      playTone(620, 0.24, 0.16);
+      playPickupSound("cache");
+      pickupEffects.push({ x: supply.x, y: supply.y, color: "#d3ee84", title: "CACHE +250", age: 0 });
       if (collected === TOTAL_SUPPLIES) {
         playTone(850, 0.42, 0.13);
         coordinates.textContent = "EXIT OPEN";
@@ -726,9 +772,28 @@
     }
   }
 
+  function collectFieldItems() {
+    for (const pickup of collectibles) {
+      if (pickup.found || Math.hypot(player.x - pickup.x, player.y - pickup.y) > 25) continue;
+      const reward = FIELD_ITEM_REWARDS[pickup.type];
+      pickup.found = true;
+      collectedPickups++;
+      player.stamina = Math.min(100, player.stamina + reward.stamina);
+      player.health = Math.min(100, player.health + reward.health);
+      score += reward.points;
+      if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
+      playPickupSound(pickup.type);
+      pickupEffects.push({ x: pickup.x, y: pickup.y, color: reward.color, title: reward.title, age: 0 });
+    }
+  }
+
   function update(delta) {
     elapsed += delta;
     damageCooldown = Math.max(0, damageCooldown - delta);
+    for (let index = pickupEffects.length - 1; index >= 0; index--) {
+      pickupEffects[index].age += delta;
+      if (pickupEffects[index].age >= 1.15) pickupEffects.splice(index, 1);
+    }
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
       player.recoveryDelay = STAMINA_REST_DELAY;
@@ -750,17 +815,19 @@
     }
     updateEnemies(delta);
     collectSupplies();
+    collectFieldItems();
 
     if (player.health <= 0) {
       running = false;
       finished = true;
       playTone(82, 0.65, 0.17);
-      showMessage("The marsh takes you.", `You recovered ${collected} of ${TOTAL_SUPPLIES} caches in ${elapsedTime.textContent}. Take a breath and try again.`, "Try again", true);
+      showMessage("The marsh takes you.", `You recovered ${collected} of ${TOTAL_SUPPLIES} caches and scored ${score} points in ${elapsedTime.textContent}. Take a breath and try again.`, "Try again", true);
     } else if (collected === TOTAL_SUPPLIES && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40) {
       running = false;
       finished = true;
+      score += 500;
       playTone(740, 0.55, 0.16);
-      showMessage("You made it out.", `All caches recovered. Rescue reached in ${elapsedTime.textContent}. Not bad for a day in the marsh.`, "Play again", true);
+      showMessage("You made it out.", `All caches recovered. You scored ${score} points in ${elapsedTime.textContent}. Not bad for a day in the marsh.`, "Play again", true);
     }
     updateHud();
   }
@@ -1060,6 +1127,73 @@
     context.restore();
   }
 
+  function drawFieldPickup(pickup, time) {
+    const bob = Math.sin(time * 3.2 + pickup.phase) * 2.5;
+    const pulse = 0.72 + Math.sin(time * 4 + pickup.phase) * 0.18;
+    const x = Math.round(pickup.x / 2) * 2;
+    const y = Math.round((pickup.y + bob) / 2) * 2;
+    context.save();
+    context.globalAlpha = pulse;
+    context.shadowColor = pickup.type === "berry" ? "#ff8d78" : pickup.type === "medkit" ? "#f3f0d8" : "#f1cf75";
+    context.shadowBlur = 12;
+    context.fillStyle = "rgba(227, 239, 191, .18)";
+    context.beginPath();
+    context.arc(x, y, 13, 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+
+    if (pickup.type === "berry") {
+      context.fillStyle = "#78a752";
+      context.fillRect(x - 2, y - 9, 4, 4);
+      context.fillRect(x - 6, y - 8, 4, 2);
+      context.fillRect(x + 2, y - 8, 4, 2);
+      context.fillStyle = "#bf4e54";
+      context.fillRect(x - 7, y - 5, 6, 7);
+      context.fillRect(x + 1, y - 5, 6, 7);
+      context.fillRect(x - 4, y + 1, 8, 5);
+      context.fillStyle = "#ffd1a0";
+      context.fillRect(x - 5, y - 4, 2, 2);
+      context.fillRect(x + 3, y - 4, 2, 2);
+    } else if (pickup.type === "medkit") {
+      context.fillStyle = "#dedfc9";
+      context.fillRect(x - 8, y - 6, 16, 13);
+      context.fillStyle = "#89947c";
+      context.fillRect(x - 5, y - 8, 10, 3);
+      context.fillStyle = "#c6524d";
+      context.fillRect(x - 2, y - 4, 4, 9);
+      context.fillRect(x - 5, y - 1, 10, 4);
+    } else {
+      context.fillStyle = "#876542";
+      context.fillRect(x - 8, y - 6, 16, 13);
+      context.fillStyle = "#c79b54";
+      context.fillRect(x - 5, y - 8, 10, 3);
+      context.fillRect(x - 6, y - 4, 12, 8);
+      context.fillStyle = "#f0d991";
+      context.fillRect(x - 2, y - 2, 4, 4);
+    }
+
+    const sparkleX = Math.round(Math.cos(time * 2 + pickup.phase) * 11);
+    const sparkleY = Math.round(Math.sin(time * 2.5 + pickup.phase) * 9);
+    context.fillStyle = "#f2f4c5";
+    context.fillRect(x + sparkleX, y + sparkleY, 2, 2);
+    context.restore();
+  }
+
+  function drawPickupEffects() {
+    for (const effect of pickupEffects) {
+      const progress = effect.age / 1.15;
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.textAlign = "center";
+      context.font = "bold 8px monospace";
+      context.fillStyle = "#19251b";
+      context.fillText(effect.title, effect.x + 1, effect.y - 20 - progress * 24 + 1);
+      context.fillStyle = effect.color;
+      context.fillText(effect.title, effect.x, effect.y - 21 - progress * 24);
+      context.restore();
+    }
+  }
+
   function drawBeacon(time) {
     context.save();
     context.translate(GOAL.x, GOAL.y);
@@ -1164,8 +1298,12 @@
     for (const supply of supplies) {
       if (!supply.found) drawSupply(supply, time / 1000);
     }
+    for (const pickup of collectibles) {
+      if (!pickup.found && isVisible(pickup.x, pickup.y, 22)) drawFieldPickup(pickup, time / 1000);
+    }
     for (const enemy of enemies) drawEnemy(enemy, time / 1000);
     drawPlayer(time / 1000);
+    drawPickupEffects();
     context.restore();
   }
 

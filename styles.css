@@ -87,6 +87,10 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .inventory { padding: 15px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .inventory-count { color: var(--lime); font-size: 19px; font-weight: 600; }
 .inventory-total { color: var(--muted); font-size: 12px; font-weight: 400; }
+.scoreboard { display: flex; align-items: center; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.score-details { display: grid; gap: 5px; }
+.score-details small { color: #78897a; font-family: var(--mono); font-size: 8px; letter-spacing: .06em; }
+.scoreboard strong { color: var(--lime); font-family: var(--mono); font-size: 19px; font-weight: 500; letter-spacing: .08em; }
 .mission-footer { margin-top: 26px; color: var(--muted); font-size: 9px; }
 .mission-footer time { color: #dae0d4; font-size: 12px; }
 
@@ -123,6 +127,7 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .legend > span, .restart-button { display: flex; align-items: center; gap: 7px; color: #9da99c; font-size: 8px; }
 .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 .supply-dot { background: #d3ee84; box-shadow: 0 0 6px #d3ee8480; }
+.pickup-dot { background: linear-gradient(135deg, #ef8b79 0 34%, #e8ead7 35% 67%, #e9c878 68%); box-shadow: 0 0 6px #e9c87880; }
 .threat-dot { background: #d38568; }
 .beacon-dot { background: #80d5be; }
 .mud-dot { background: #987b49; }
