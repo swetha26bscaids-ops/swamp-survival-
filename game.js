@@ -31,6 +31,19 @@
   const levelLabel = document.querySelector("#level-label");
   const locationLabel = document.querySelector("#location-label");
   const objectiveCopy = document.querySelector("#objective-copy");
+  const missionObjectives = document.querySelector("#mission-objectives");
+  const objectiveRows = {
+    cells: document.querySelector("#objective-cells"),
+    switches: document.querySelector("#objective-switches"),
+    hazards: document.querySelector("#objective-hazards"),
+    exit: document.querySelector("#objective-exit"),
+  };
+  const objectiveProgress = {
+    cells: document.querySelector("#objective-cells-progress"),
+    switches: document.querySelector("#objective-switches-progress"),
+    hazards: document.querySelector("#objective-hazards-progress"),
+    exit: document.querySelector("#objective-exit-progress"),
+  };
   const supplyLabel = document.querySelector("#supply-label");
   const supplyTotal = document.querySelector("#supply-total");
   const supplyLegendLabel = document.querySelector("#supply-legend-label");
@@ -110,8 +123,8 @@
       number: 2,
       name: "The Midnight Marsh",
       location: "MIDNIGHT MARSH",
-      objective: "Recover five signal cells to activate the tower. Follow the raised causeway or take the costly Gator Cut, then reach the tower.",
-      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells beneath the moonlight, then find the tower. Your condition carries over, but your stamina reserve is capped at 80. Rest markers are scarce, and every relay costs 18 stamina; plan your route and timing.",
+      objective: "Recover all five signal cells, activate all three relays, stay below three hazard strikes, and reach the tower before stamina runs out.",
+      briefing: "Level 2 — The Midnight Marsh. Recover five signal cells, activate all three relays, and reach the tower with stamina left. A third hazard strike or an empty stamina bar ends the run; your reserve is capped at 80, rest markers are scarce, and every relay costs 18 stamina.",
       supplyLabel: "SIGNAL CELLS",
       supplyShortLabel: "CELLS",
       supplyLegend: "SIGNAL CELL",
@@ -251,6 +264,7 @@
   const FLOATING_OBSTACLE_STAMINA_PENALTY = 8;
   const WATER_CREATURE_STAMINA_PENALTY = 16;
   const WATER_CREATURE_HEALTH_PENALTY = 6;
+  const MAX_HAZARD_STRIKES = 3;
   const RECOVERY_HOLD_TIME = 1.5;
   const AUTO_ADVANCE_SECONDS = 7;
   const COLLISION_CELL_SIZE = 64;
@@ -302,6 +316,8 @@
   let elapsed = 0;
   let lastFrame = 0;
   let damageCooldown = 0;
+  let hazardHits = 0;
+  let hazardHitCooldown = 0;
   let frameWidth = 0;
   let frameHeight = 0;
   let soundEnabled = true;
@@ -689,6 +705,8 @@
     elapsed = 0;
     lastFrame = 0;
     damageCooldown = 0;
+    hazardHits = 0;
+    hazardHitCooldown = 0;
     terrainLayer = null;
     victoryScreen.hidden = true;
 
@@ -1109,6 +1127,51 @@
     if (burstParticles.length > 220) burstParticles.splice(0, burstParticles.length - 180);
   }
 
+  function activatedSwitchCount() {
+    return worldSwitches.filter((worldSwitch) => worldSwitch.activated).length;
+  }
+
+  function isLevelTwoMissionComplete() {
+    return collected === TOTAL_SUPPLIES
+      && worldSwitches.length > 0
+      && activatedSwitchCount() === worldSwitches.length
+      && hazardHits < MAX_HAZARD_STRIKES
+      && player.stamina > 0;
+  }
+
+  function setMissionObjective(name, state, progress) {
+    objectiveRows[name].classList.toggle("is-complete", state === "complete");
+    objectiveRows[name].classList.toggle("is-warning", state === "warning");
+    objectiveRows[name].classList.toggle("is-failed", state === "failed");
+    objectiveProgress[name].textContent = progress;
+  }
+
+  function updateMissionObjectives() {
+    const levelTwo = activeLevelIndex === 1;
+    missionObjectives.hidden = !levelTwo;
+    if (!levelTwo) return;
+
+    const cellsReady = collected === TOTAL_SUPPLIES;
+    const relayCount = activatedSwitchCount();
+    const relaysReady = worldSwitches.length > 0 && relayCount === worldSwitches.length;
+    const atTower = Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40;
+    const missionComplete = isLevelTwoMissionComplete() && atTower;
+    const staminaPercent = Math.round(player.stamina / getStaminaCapacity() * 100);
+
+    setMissionObjective("cells", cellsReady ? "complete" : "active", `${collected}/${TOTAL_SUPPLIES}`);
+    setMissionObjective("switches", relaysReady ? "complete" : "active", `${relayCount}/${worldSwitches.length}`);
+    setMissionObjective(
+      "hazards",
+      hazardHits >= MAX_HAZARD_STRIKES ? "failed" : missionComplete ? "complete" : hazardHits > 0 ? "warning" : "active",
+      `${hazardHits}/${MAX_HAZARD_STRIKES}`,
+    );
+    setMissionObjective(
+      "exit",
+      player.stamina <= 0 ? "failed" : missionComplete ? "complete" : "active",
+      player.stamina <= 0 ? "EMPTY" : missionComplete ? "REACHED" : `${staminaPercent}% LEFT`,
+    );
+  }
+
   function updateHud() {
     const health = Math.max(0, Math.round(player.health));
     const stamina = Math.max(0, Math.round(player.stamina));
@@ -1149,7 +1212,14 @@
     pickupCount.textContent = `${collectedPickups}/${TOTAL_FIELD_PICKUPS}`;
     scoreValue.textContent = String(score).padStart(5, "0");
     elapsedTime.textContent = formatElapsed(elapsed);
-    if (collected === TOTAL_SUPPLIES) {
+    updateMissionObjectives();
+    if (activeLevelIndex === 1 && hazardHits >= MAX_HAZARD_STRIKES) {
+      coordinates.textContent = "MISSION FAILED";
+    } else if (activeLevelIndex === 1 && player.stamina <= 0) {
+      coordinates.textContent = "STAMINA EMPTY";
+    } else if (activeLevelIndex === 1 && collected === TOTAL_SUPPLIES && activatedSwitchCount() < worldSwitches.length) {
+      coordinates.textContent = `RELAYS ${activatedSwitchCount()}/${worldSwitches.length}`;
+    } else if (collected === TOTAL_SUPPLIES && (activeLevelIndex === 0 || isLevelTwoMissionComplete())) {
       coordinates.textContent = `${activeLevel.exitLabel.toUpperCase()} OPEN`;
     } else {
       const column = String.fromCharCode(65 + Math.min(7, Math.floor(player.x / (WORLD.width / 8))));
@@ -1359,6 +1429,12 @@
     return distance;
   }
 
+  function registerHazardStrike() {
+    if (activeLevelIndex !== 1 || hazardHitCooldown > 0) return;
+    hazardHits++;
+    hazardHitCooldown = 0.8;
+  }
+
   function updateEnemies(delta) {
     for (const enemy of enemies) {
       const dx = player.x - enemy.x;
@@ -1377,6 +1453,7 @@
 
       const contactDistance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
       if (contactDistance < player.radius + enemy.radius && damageCooldown <= 0) {
+        registerHazardStrike();
         player.health = Math.max(0, player.health - 17);
         damageCooldown = 1.05;
         playTone(145, 0.16, 0.13, "triangle");
@@ -1423,6 +1500,7 @@
         player.radius + obstacle.width / 2 + 2,
       )) {
         obstacle.contactCooldown = 0.8;
+        registerHazardStrike();
         applyStaminaPenalty(FLOATING_OBSTACLE_STAMINA_PENALTY);
         playTone(190, 0.12, 0.07, "triangle");
         spawnParticleBurst(player.x, player.y, "#92c5d6", 6);
@@ -1455,6 +1533,7 @@
       if (creature.contactCooldown === 0
         && Math.hypot(player.x - creature.x, player.y - creature.y) < player.radius + creature.radius) {
         creature.contactCooldown = 1.1;
+        registerHazardStrike();
         applyStaminaPenalty(WATER_CREATURE_STAMINA_PENALTY);
         player.health = Math.max(0, player.health - WATER_CREATURE_HEALTH_PENALTY);
         damageCooldown = Math.max(damageCooldown, 0.55);
@@ -1576,6 +1655,7 @@
   function update(delta) {
     elapsed += delta;
     damageCooldown = Math.max(0, damageCooldown - delta);
+    hazardHitCooldown = Math.max(0, hazardHitCooldown - delta);
     for (let index = pickupEffects.length - 1; index >= 0; index--) {
       pickupEffects[index].age += delta;
       if (pickupEffects[index].age >= 1.15) pickupEffects.splice(index, 1);
@@ -1630,7 +1710,18 @@
       playTone(82, 0.65, 0.17, "triangle");
       spawnParticleBurst(player.x, player.y, "#d9826a", 16);
       showMessage("The marsh takes you.", `${activeLevel.name} ended with ${collected} of ${TOTAL_SUPPLIES} objectives recovered. Level score: ${score}. Campaign score: ${campaignScore + score}.`, "Restart campaign", true);
-    } else if (collected === TOTAL_SUPPLIES && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40) {
+    } else if (activeLevelIndex === 1 && hazardHits >= MAX_HAZARD_STRIKES) {
+      running = false;
+      finished = true;
+      showMessage("The marsh overwhelms you.", `You took ${MAX_HAZARD_STRIKES} hazard strikes. Restart the campaign and keep clear of the stalkers, debris, and swimmers.`, "Restart campaign", true);
+    } else if (activeLevelIndex === 1 && player.stamina <= 0) {
+      running = false;
+      finished = true;
+      showMessage("Stamina depleted.", "The tower is still out of reach. Restart the campaign and conserve your reserve for the currents and relays.", "Restart campaign", true);
+    } else if (
+      (activeLevelIndex === 0 && collected === TOTAL_SUPPLIES || activeLevelIndex === 1 && isLevelTwoMissionComplete())
+      && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40
+    ) {
       score += 500;
       playTone(740, 0.55, 0.16, "triangle");
       playTone(980, 0.7, 0.09, "sine", 0.14);
