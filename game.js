@@ -36,6 +36,11 @@
   const enemies = [];
   const pools = [];
   const trees = [];
+  const mudPatches = [];
+  const stones = [];
+  const grass = [];
+  const reeds = [];
+  let terrainLayer = null;
   let running = false;
   let finished = false;
   let collected = 0;
@@ -82,17 +87,126 @@
         rx: 30 + random() * 96,
         ry: 16 + random() * 40,
         rotation: random() * Math.PI,
+        phase: random() * Math.PI * 2,
       });
     }
 
-    for (let index = 0; index < 230; index++) {
+    for (let index = 0; index < 155; index++) {
       trees.push({
         x: 25 + random() * 1750,
         y: 20 + random() * 1160,
-        size: 7 + random() * 13,
+        size: 10 + random() * 12,
         tint: Math.floor(random() * 4),
+        phase: random() * Math.PI * 2,
       });
     }
+
+    for (let index = 0; index < 34; index++) {
+      mudPatches.push({
+        x: 35 + random() * 1730,
+        y: 30 + random() * 1140,
+        rx: 18 + random() * 55,
+        ry: 10 + random() * 25,
+        phase: random() * Math.PI * 2,
+      });
+    }
+
+    for (let index = 0; index < 210; index++) {
+      stones.push({
+        x: 20 + random() * 1760,
+        y: 20 + random() * 1160,
+        size: 3 + random() * 7,
+        tint: Math.floor(random() * 3),
+      });
+    }
+
+    for (let index = 0; index < 560; index++) {
+      grass.push({
+        x: 12 + random() * 1775,
+        y: 12 + random() * 1175,
+        height: 5 + random() * 10,
+        tint: Math.floor(random() * 4),
+        phase: random() * Math.PI * 2,
+      });
+    }
+
+    for (let index = 0; index < 125; index++) {
+      const pool = pools[index % pools.length];
+      const angle = random() * Math.PI * 2;
+      const distance = 12 + random() * 30;
+      reeds.push({
+        x: pool.x + Math.cos(angle) * (pool.rx + distance),
+        y: pool.y + Math.sin(angle) * (pool.ry + distance * 0.55),
+        height: 10 + random() * 12,
+        phase: random() * Math.PI * 2,
+        tint: Math.floor(random() * 3),
+      });
+    }
+
+    terrainLayer = createTerrainLayer();
+  }
+
+  function drawPixelEllipse(target, centerX, centerY, radiusX, radiusY, color, pixelSize) {
+    target.fillStyle = color;
+    const startX = Math.floor((centerX - radiusX) / pixelSize) * pixelSize;
+    const endX = centerX + radiusX;
+    const startY = Math.floor((centerY - radiusY) / pixelSize) * pixelSize;
+    const endY = centerY + radiusY;
+
+    for (let y = startY; y <= endY; y += pixelSize) {
+      for (let x = startX; x <= endX; x += pixelSize) {
+        const dx = (x + pixelSize / 2 - centerX) / radiusX;
+        const dy = (y + pixelSize / 2 - centerY) / radiusY;
+        const edge = (((x / pixelSize) * 7 + (y / pixelSize) * 11) % 5 - 2) * 0.035;
+        if (dx * dx + dy * dy < 1 + edge) target.fillRect(x, y, pixelSize, pixelSize);
+      }
+    }
+  }
+
+  function createTerrainLayer() {
+    const terrain = document.createElement("canvas");
+    terrain.width = WORLD.width;
+    terrain.height = WORLD.height;
+    const ground = terrain.getContext("2d");
+    ground.imageSmoothingEnabled = false;
+    ground.fillStyle = "#304635";
+    ground.fillRect(0, 0, WORLD.width, WORLD.height);
+
+    const earthTones = ["#2c4232", "#314836", "#354a37", "#2d4535", "#394a38"];
+    for (let y = 0; y < WORLD.height; y += 24) {
+      for (let x = 0; x < WORLD.width; x += 24) {
+        const tone = earthTones[Math.floor(random() * earthTones.length)];
+        ground.fillStyle = tone;
+        ground.globalAlpha = 0.24 + random() * 0.22;
+        ground.fillRect(x, y, 24, 24);
+        ground.globalAlpha = 1;
+
+        for (let fleck = 0; fleck < 3; fleck++) {
+          const color = random() > 0.52 ? "rgba(151, 164, 91, .16)" : "rgba(12, 31, 24, .19)";
+          ground.fillStyle = color;
+          ground.fillRect(x + Math.floor(random() * 7) * 3, y + Math.floor(random() * 7) * 3, 3, 3);
+        }
+      }
+    }
+
+    for (const patch of mudPatches) {
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx + 6, patch.ry + 4, "#293a2d", 5);
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx, patch.ry, "#423a2b", 5);
+      drawPixelEllipse(ground, patch.x - 3, patch.y - 2, patch.rx * 0.62, patch.ry * 0.53, "#4a402e", 5);
+    }
+
+    for (const pool of pools) {
+      ground.save();
+      ground.translate(pool.x, pool.y);
+      ground.rotate(pool.rotation);
+      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, "#344835", 6);
+      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, "#193d3b", 6);
+      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, "#1c4841", 6);
+      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, "rgba(146, 184, 137, .24)", 3);
+      ground.restore();
+    }
+
+    return terrain;
   }
 
   function resizeCanvas() {
@@ -302,60 +416,191 @@
     updateHud();
   }
 
-  function drawBackground() {
-    context.fillStyle = "#304833";
-    context.fillRect(0, 0, WORLD.width, WORLD.height);
+  function isVisible(x, y, padding = 36) {
+    return x + padding >= camera.x && x - padding <= camera.x + frameWidth / Math.max(frameWidth / 620, frameHeight / 410)
+      && y + padding >= camera.y && y - padding <= camera.y + frameHeight / Math.max(frameWidth / 620, frameHeight / 410);
+  }
 
-    for (let y = 0; y < WORLD.height; y += 48) {
-      for (let x = 0; x < WORLD.width; x += 48) {
-        const variation = ((x * 3 + y * 7) % 5);
-        context.fillStyle = variation === 0 ? "rgba(132, 157, 89, .055)" : "rgba(17, 40, 27, .075)";
-        context.fillRect(x + 2, y + 2, 44, 44);
-      }
-    }
+  function drawBackground(time) {
+    const scale = Math.max(frameWidth / 620, frameHeight / 410);
+    const visibleWidth = frameWidth / scale;
+    const visibleHeight = frameHeight / scale;
+    context.imageSmoothingEnabled = false;
+    context.drawImage(
+      terrainLayer,
+      camera.x, camera.y, visibleWidth, visibleHeight,
+      camera.x, camera.y, visibleWidth, visibleHeight,
+    );
 
     for (const pool of pools) {
+      if (!isVisible(pool.x, pool.y, pool.rx + 20)) continue;
       context.save();
       context.translate(pool.x, pool.y);
       context.rotate(pool.rotation);
-      context.fillStyle = "rgba(20, 51, 49, .78)";
-      context.beginPath();
-      context.ellipse(0, 0, pool.rx, pool.ry, 0, 0, Math.PI * 2);
-      context.fill();
-      context.strokeStyle = "rgba(127, 164, 120, .12)";
-      context.lineWidth = 2;
-      context.beginPath();
-      context.ellipse(0, 0, pool.rx * .72, pool.ry * .68, 0, 0, Math.PI * 1.6);
-      context.stroke();
+      for (let ripple = 0; ripple < 3; ripple++) {
+        const phase = time * (0.8 + ripple * 0.13) + pool.phase + ripple * 2.1;
+        const x = Math.round((Math.sin(phase) * pool.rx * 0.43) / 3) * 3;
+        const y = Math.round((Math.cos(phase * 0.8) * pool.ry * 0.32) / 3) * 3;
+        const width = 8 + ripple * 3;
+        context.fillStyle = ripple === 0 ? "rgba(155, 194, 149, .58)" : "rgba(98, 154, 131, .4)";
+        context.fillRect(x, y, width, 3);
+        context.fillStyle = "rgba(14, 43, 39, .65)";
+        context.fillRect(x + 3, y + 3, width - 3, 3);
+      }
+
+      const bubblePhase = time * 0.9 + pool.phase;
+      if (Math.sin(bubblePhase) > 0.84) {
+        context.fillStyle = "rgba(194, 219, 154, .7)";
+        context.fillRect(Math.round(Math.cos(bubblePhase * 2) * pool.rx * 0.3), Math.round(Math.sin(bubblePhase * 3) * pool.ry * 0.3), 3, 3);
+      }
       context.restore();
     }
 
-    context.strokeStyle = "rgba(196, 238, 118, .11)";
-    context.lineWidth = 2;
-    context.setLineDash([5, 12]);
-    context.beginPath();
-    context.moveTo(145, 150);
-    context.bezierCurveTo(450, 350, 970, 265, GOAL.x, GOAL.y);
-    context.stroke();
-    context.setLineDash([]);
-
-    for (const tree of trees) drawTree(tree);
+    for (const patch of mudPatches) {
+      if (!isVisible(patch.x, patch.y, patch.rx)) continue;
+      const bubble = Math.sin(time * 1.25 + patch.phase);
+      if (bubble > 0.93) {
+        const x = Math.round((patch.x + Math.cos(time + patch.phase) * patch.rx * 0.42) / 3) * 3;
+        const y = Math.round((patch.y + Math.sin(time * 0.7 + patch.phase) * patch.ry * 0.38) / 3) * 3;
+        context.fillStyle = "rgba(190, 160, 96, .7)";
+        context.fillRect(x, y, 4, 2);
+        context.fillStyle = "rgba(39, 39, 27, .72)";
+        context.fillRect(x + 3, y + 2, 5, 2);
+      }
+    }
   }
 
-  function drawTree(tree) {
-    const shades = ["#253c2c", "#2a422f", "#334b32", "#293e2d"];
-    context.fillStyle = "rgba(10, 24, 16, .28)";
-    context.beginPath();
-    context.ellipse(tree.x + 3, tree.y + 5, tree.size * 1.2, tree.size * .9, 0, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = shades[tree.tint];
-    context.beginPath();
-    context.arc(tree.x, tree.y, tree.size, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "rgba(148, 166, 100, .15)";
-    context.beginPath();
-    context.arc(tree.x - tree.size * .25, tree.y - tree.size * .3, tree.size * .43, 0, Math.PI * 2);
-    context.fill();
+  function drawTree(tree, time) {
+    const shades = [
+      ["#1d3528", "#294733", "#3b5a3b", "#719054"],
+      ["#20372b", "#2d4b35", "#476342", "#84995a"],
+      ["#23392b", "#31503a", "#496343", "#94a05b"],
+      ["#1c3329", "#294638", "#3c5941", "#78945e"],
+    ][tree.tint];
+    const x = Math.round(tree.x / 3) * 3;
+    const sway = Math.round(Math.sin(time * 1.35 + tree.phase) * 1.5) * 2;
+    const size = Math.round(tree.size / 3) * 3;
+
+    context.fillStyle = "rgba(12, 24, 18, .38)";
+    context.fillRect(x - size + 3, tree.y - size * 0.12 + 6, size * 2, Math.max(6, size * 0.65));
+    context.fillStyle = "#473c29";
+    context.fillRect(x - 3, tree.y - 2, 6, 14);
+    context.fillRect(x - 6, tree.y + 7, 4, 5);
+    context.fillRect(x + 3, tree.y + 8, 4, 5);
+
+    context.fillStyle = shades[0];
+    context.fillRect(x - size + sway, tree.y - size * 0.45, size * 2, size * 1.15);
+    context.fillRect(x - size * 0.7 + sway, tree.y - size * 0.85, size * 1.4, size * 0.7);
+    context.fillRect(x - size * 0.6 + sway, tree.y + size * 0.42, size * 1.2, size * 0.3);
+    context.fillStyle = shades[1];
+    context.fillRect(x - size * 0.8 + sway, tree.y - size * 0.5, size * 1.6, size * 0.78);
+    context.fillRect(x - size * 0.48 + sway, tree.y - size * 0.72, size * 0.96, size * 0.34);
+    context.fillStyle = shades[2];
+    context.fillRect(x - size * 0.52 + sway, tree.y - size * 0.38, size * 0.36, size * 0.32);
+    context.fillRect(x + size * 0.16 + sway, tree.y - size * 0.2, size * 0.32, size * 0.3);
+    context.fillStyle = shades[3];
+    context.fillRect(x - size * 0.38 + sway, tree.y - size * 0.62, 5, 4);
+    context.fillRect(x + size * 0.22 + sway, tree.y - size * 0.45, 4, 3);
+  }
+
+  function drawGrassBlade(x, y, height, phase, tint, time, blade) {
+    const greens = ["#6e9051", "#8a9b5b", "#52794a", "#a0a765"];
+    const sway = Math.round(Math.sin(time * 2.1 + phase + blade * 0.7) * (1 + blade * 0.4)) * 2;
+    const rise = Math.round(height / 3) * 3;
+    const baseX = Math.round(x / 3) * 3 + (blade - 1) * 3;
+    const baseY = Math.round(y / 3) * 3;
+    context.fillStyle = greens[tint];
+    context.fillRect(baseX + sway, baseY - rise, 3, rise);
+    context.fillRect(baseX + sway - 3, baseY - rise + 3, 3, 3);
+    context.fillStyle = "rgba(178, 179, 105, .58)";
+    context.fillRect(baseX + sway - 3, baseY - rise + 3, 3, 2);
+  }
+
+  function drawGrassClump(clump, time) {
+    context.fillStyle = "rgba(22, 38, 25, .48)";
+    context.fillRect(Math.round(clump.x / 3) * 3 - 4, Math.round(clump.y / 3) * 3 - 1, 12, 4);
+    for (let blade = 0; blade < 3; blade++) {
+      drawGrassBlade(clump.x, clump.y, clump.height * (0.7 + blade * 0.16), clump.phase, clump.tint, time, blade);
+    }
+  }
+
+  function drawReed(reed, time) {
+    const greens = ["#557b45", "#688747", "#789052"];
+    const x = Math.round(reed.x / 3) * 3;
+    const y = Math.round(reed.y / 3) * 3;
+    const height = Math.round(reed.height / 3) * 3;
+    const sway = Math.round(Math.sin(time * 1.7 + reed.phase) * 1.5) * 2;
+    context.fillStyle = "#263e2b";
+    context.fillRect(x - 5, y - 2, 13, 4);
+    for (let stalk = 0; stalk < 3; stalk++) {
+      const stalkX = x + (stalk - 1) * 4 + sway;
+      const stalkHeight = height * (stalk === 1 ? 1 : 0.72);
+      context.fillStyle = greens[reed.tint];
+      context.fillRect(stalkX, y - stalkHeight, 2, stalkHeight);
+      context.fillStyle = stalk === 1 ? "#79523a" : "#91a05a";
+      context.fillRect(stalkX - (stalk === 1 ? 1 : 3), y - stalkHeight - 4, stalk === 1 ? 4 : 7, 4);
+      context.fillStyle = greens[(reed.tint + 1) % greens.length];
+      context.fillRect(stalkX - 6 + sway, y - stalkHeight * 0.55, 7, 2);
+      context.fillRect(stalkX + 1 + sway, y - stalkHeight * 0.35, 7, 2);
+    }
+  }
+
+  function drawStone(stone, time) {
+    const gray = [
+      ["#343f36", "#566051", "#78806b"],
+      ["#39433b", "#616856", "#909179"],
+      ["#343d3a", "#53635a", "#7d8978"],
+    ][stone.tint];
+    const x = Math.round(stone.x / 3) * 3;
+    const y = Math.round(stone.y / 3) * 3;
+    const size = Math.max(6, Math.round(stone.size / 3) * 3);
+    context.fillStyle = "rgba(15, 27, 21, .4)";
+    context.fillRect(x - size / 2 + 2, y - 1, size + 3, Math.max(4, size * 0.55));
+    context.fillStyle = gray[0];
+    context.fillRect(x - size / 2, y - size * 0.35, size, size * 0.8);
+    context.fillRect(x - size * 0.32, y - size * 0.6, size * 0.62, size * 0.3);
+    context.fillStyle = gray[1];
+    context.fillRect(x - size * 0.32, y - size * 0.35, size * 0.64, size * 0.4);
+    context.fillStyle = gray[2];
+    context.fillRect(x - size * 0.2, y - size * 0.48, Math.max(3, size * 0.3), 2);
+    if (Math.sin(time * 0.7 + stone.x) > 0.997) {
+      context.fillStyle = "rgba(204, 222, 164, .8)";
+      context.fillRect(x - 1, y - 3, 3, 2);
+    }
+  }
+
+  function drawFog(time) {
+    context.save();
+    context.globalCompositeOperation = "screen";
+    for (let bank = 0; bank < 4; bank++) {
+      const drift = (time * (12 + bank * 3) + bank * 390) % (WORLD.width + 460);
+      const x = drift - 230;
+      const y = 180 + bank * 235 + Math.sin(time * 0.22 + bank * 1.6) * 38;
+      if (!isVisible(x, y, 220)) continue;
+      const width = 230 + bank * 20;
+      const fog = context.createRadialGradient(x, y, 8, x, y, width);
+      fog.addColorStop(0, "rgba(174, 202, 166, .105)");
+      fog.addColorStop(0.5, "rgba(150, 182, 151, .055)");
+      fog.addColorStop(1, "rgba(150, 182, 151, 0)");
+      context.fillStyle = fog;
+      context.fillRect(x - width, y - 52, width * 2, 104);
+    }
+    context.restore();
+  }
+
+  function drawWorldDetails(time) {
+    for (const clump of grass) {
+      if (isVisible(clump.x, clump.y, clump.height + 5)) drawGrassClump(clump, time);
+    }
+    for (const reed of reeds) {
+      if (isVisible(reed.x, reed.y, reed.height + 8)) drawReed(reed, time);
+    }
+    for (const stone of stones) {
+      if (isVisible(stone.x, stone.y, stone.size + 5)) drawStone(stone, time);
+    }
+    for (const tree of trees) {
+      if (isVisible(tree.x, tree.y, tree.size + 8)) drawTree(tree, time);
+    }
   }
 
   function drawSupply(supply, time) {
@@ -399,42 +644,57 @@
   }
 
   function drawEnemy(enemy, time) {
-    const wobble = Math.sin(time * 5 + enemy.phase) * 2;
+    const wobble = Math.round(Math.sin(time * 5 + enemy.phase) * 2);
+    const x = Math.round(enemy.x / 2) * 2;
+    const y = Math.round((enemy.y + wobble) / 2) * 2;
     context.save();
-    context.translate(enemy.x, enemy.y + wobble);
     context.fillStyle = "rgba(8, 18, 15, .4)";
-    context.beginPath();
-    context.ellipse(2, 5, 15, 10, 0, 0, Math.PI * 2);
-    context.fill();
+    context.fillRect(x - 15, y + 6, 32, 8);
+    context.fillRect(x - 21, y + 9, 8, 3);
     context.fillStyle = "#a96353";
-    context.beginPath();
-    context.ellipse(0, 0, enemy.radius, enemy.radius * .72, 0, 0, Math.PI * 2);
-    context.fill();
+    context.fillRect(x - 13, y - 6, 26, 13);
+    context.fillRect(x - 8, y - 10, 16, 5);
+    context.fillRect(x - 18, y - 2, 6, 6);
+    context.fillRect(x + 12, y - 2, 6, 6);
+    context.fillStyle = "#79493d";
+    context.fillRect(x - 8, y + 7, 5, 4);
+    context.fillRect(x + 5, y + 7, 5, 4);
     context.fillStyle = "#f3d9a1";
-    context.fillRect(-6, -3, 3, 3);
-    context.fillRect(3, -3, 3, 3);
+    context.fillRect(x - 7, y - 3, 3, 3);
+    context.fillRect(x + 4, y - 3, 3, 3);
     context.restore();
   }
 
   function drawPlayer(time) {
     const hurt = damageCooldown > .65 && Math.floor(time * 17) % 2 === 0;
     if (hurt) return;
+    const x = Math.round(player.x / 2) * 2;
+    const y = Math.round(player.y / 2) * 2;
+    const step = 3;
     context.save();
-    context.translate(player.x, player.y);
     context.fillStyle = "rgba(8, 18, 15, .38)";
-    context.beginPath();
-    context.ellipse(2, 7, 13, 8, 0, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "#d4d8c6";
-    context.beginPath();
-    context.arc(0, 1, player.radius, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = "#dd9e66";
-    context.beginPath();
-    context.arc(0, -4, 5, Math.PI, 0);
-    context.fill();
-    context.fillStyle = "#313c31";
-    context.fillRect(-7, 5, 14, 7);
+    context.fillRect(x - 12, y + 9, 24, 6);
+    context.fillRect(x - 16, y + 11, 6, 3);
+    context.fillStyle = "#303a2b";
+    context.fillRect(x - 8, y + 6, 6, 7);
+    context.fillRect(x + 3, y + 6, 6, 7);
+    context.fillStyle = "#79573a";
+    context.fillRect(x - 10, y - 4, 4, 13);
+    context.fillStyle = "#536747";
+    context.fillRect(x - 7, y - 5, 14, 14);
+    context.fillRect(x - 11, y - 2, 4, 9);
+    context.fillRect(x + 7, y - 2, 4, 9);
+    context.fillStyle = "#bdc6aa";
+    context.fillRect(x - 4, y - 11, 8, 8);
+    context.fillStyle = "#d29a64";
+    context.fillRect(x - 7, y - 14, 14, 4);
+    context.fillRect(x - 5, y - 17, 10, 3);
+    context.fillStyle = "#ece0b7";
+    context.fillRect(x + 1, y - 8, step, 2);
+    context.fillStyle = "#33412f";
+    context.fillRect(x + 4, y - 1, 2, 6);
+    context.fillStyle = "#81915a";
+    context.fillRect(x - 5, y + 1, 3, 2);
     context.restore();
   }
 
@@ -450,7 +710,9 @@
     context.save();
     context.scale(scale, scale);
     context.translate(-camera.x, -camera.y);
-    drawBackground();
+    drawBackground(time / 1000);
+    drawWorldDetails(time / 1000);
+    drawFog(time / 1000);
     drawBeacon(time / 1000);
     for (const supply of supplies) {
       if (!supply.found) drawSupply(supply, time / 1000);

@@ -1,6 +1,6 @@
 # Swamp Survival
 
-A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. No build step or dependencies are required.
+A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. The marsh is rendered in a hand-built pixel-art style with animated water, windblown reeds, drifting fog, and a layered forest. No build step or dependencies are required.
 
 ## Run it
 

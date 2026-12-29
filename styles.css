@@ -95,7 +95,7 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .location-pin { color: var(--lime); font-size: 15px; }
 .coordinates { color: #77877a; }
 .canvas-wrap { position: relative; overflow: hidden; background: #263d2b; }
-#game-canvas { display: block; width: 100%; aspect-ratio: 1.62 / 1; }
+#game-canvas { display: block; width: 100%; aspect-ratio: 1.62 / 1; image-rendering: pixelated; }
 
 .game-message {
   position: absolute;
