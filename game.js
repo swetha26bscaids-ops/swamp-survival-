@@ -255,27 +255,36 @@
     },
     {
       number: 3,
-      name: "The Lunar Basin",
-      location: "LUNAR BASIN",
-      objective: "Recover all five beacon cores and reach the moon gate through the glowing basin.",
-      briefing: "Level 3 — The Lunar Basin. Follow the moving lights, recover five beacon cores, and reach the moon gate. The marsh is at its darkest; listen for the water and keep your condition intact.",
-      supplyLabel: "BEACON CORES",
-      supplyShortLabel: "CORES",
-      supplyLegend: "BEACON CORE",
-      supplyRewardTitle: "CORE +250",
-      startLabel: "LANDING",
-      exitLabel: "MOON GATE",
-      dangerLabel: "SUNKEN CUT",
+      name: "The Toxic Sanctuary",
+      location: "TOXIC SANCTUARY",
+      objective: "Recover all five antidote vials and escape the poisoned sanctuary through the ancient ruins.",
+      briefing: "Level 3 — The Toxic Sanctuary. Poisonous water, dead trees, and toxic fog surround the ancient ruins. Recover five antidote vials, watch for mystical lightning, and reach the sanctuary exit.",
+      supplyLabel: "ANTIDOTE VIALS",
+      supplyShortLabel: "VIALS",
+      supplyLegend: "ANTIDOTE VIAL",
+      supplyRewardTitle: "VIAL +250",
+      startLabel: "ENTRY",
+      exitLabel: "SANCTUARY",
+      dangerLabel: "TOXIC CUT",
       night: true,
       moonlight: {
-        shade: "rgba(2, 10, 25, .48)",
+        shade: "rgba(5, 14, 12, .43)",
         moonX: 0.72,
         moonY: 0.13,
-        disk: "#d8f6f1",
-        glow: ["rgba(170, 224, 255, .34)", "rgba(91, 190, 218, .16)", "rgba(48, 132, 170, 0)"],
+        disk: "#c5e99a",
+        glow: ["rgba(191, 255, 128, .31)", "rgba(103, 202, 97, .17)", "rgba(46, 122, 64, 0)"],
       },
-      ambience: { frequency: 176, echoFrequency: 440, volume: 0.032, duration: 0.86, minInterval: 4.8, maxInterval: 8.2 },
+      ambience: { frequency: 94, echoFrequency: 277, volume: 0.034, duration: 1.05, minInterval: 4.8, maxInterval: 8.2 },
+      lightning: { interval: 9.2, boltColor: "#dcff8a", flashColor: "rgba(163, 255, 104, .16)" },
       world: { width: 1800, height: 1200 },
+      treeCount: 0,
+      deadTreeCount: 56,
+      ruins: [
+        { x: 430, y: 520, scale: 0.92, rotation: -0.12, radius: 34 },
+        { x: 900, y: 355, scale: 1.18, rotation: 0.16, radius: 42 },
+        { x: 1260, y: 675, scale: 1.08, rotation: -0.24, radius: 39 },
+        { x: 1540, y: 650, scale: 0.88, rotation: 0.3, radius: 32 },
+      ],
       start: { x: 145, y: 1050 },
       goal: { x: 1630, y: 130 },
       supplyPoints: [
@@ -297,36 +306,38 @@
       mushroomCount: 72,
       seed: 3811,
       palette: {
-        ground: "#081725",
-        earth: ["#0b1c2b", "#102537", "#132c3d", "#0a1a2a", "#173144", "#0d2234"],
-        terrainFlecks: ["rgba(135, 211, 235, .13)", "rgba(3, 14, 29, .3)"],
-        trailEdge: "#102535",
-        trailBorder: "#31566a",
-        trailCenter: "#255064",
-        trailFleck: "rgba(179, 236, 232, .52)",
-        flecks: ["#72aabc", "#5a8eaa", "#9ac9c7", "#496e8b"],
-        grass: ["#28505b", "#3b6870", "#25434f", "#56817c"],
-        particles: ["#a6f5fa", "#8ce9d0", "#c5c6ff", "#e8e3a9"],
-        deepWater: "#041522",
-        shallowWater: "#0a3949",
-        mudColors: ["#101e2b", "#263a42", "#34575a"],
+        ground: "#111b12",
+        earth: ["#142015", "#1a2918", "#202e1a", "#101b13", "#29331a", "#182519"],
+        terrainFlecks: ["rgba(177, 229, 91, .12)", "rgba(8, 18, 12, .34)"],
+        trailEdge: "#202619",
+        trailBorder: "#52613a",
+        trailCenter: "#3d5030",
+        trailFleck: "rgba(205, 230, 129, .52)",
+        flecks: ["#9bad4f", "#738b40", "#c3c66b", "#617842"],
+        grass: ["#415334", "#657143", "#34472d", "#7d8450"],
+        particles: ["#d0ff64", "#a9f57b", "#dbf6a1", "#c5d989"],
+        deepWater: "#143d19",
+        shallowWater: "#286326",
+        mudColors: ["#1a2515", "#333c1b", "#4b5220"],
         water: {
-          deepBank: "#0d2634",
-          shallowBank: "#153b49",
-          deepHighlight: "#0b3549",
-          shallowHighlight: "#1d5b68",
-          deepRipples: ["rgba(177, 232, 255, .78)", "rgba(82, 171, 201, .62)"],
-          shallowRipples: ["rgba(169, 244, 230, .78)", "rgba(87, 190, 186, .62)"],
-          reflection: "rgba(184, 245, 255, .74)",
-          bubble: "rgba(207, 255, 246, .82)",
+          deepBank: "#20351b",
+          shallowBank: "#3c5021",
+          deepHighlight: "#28651f",
+          shallowHighlight: "#4b8c2c",
+          deepRipples: ["rgba(206, 255, 95, .82)", "rgba(127, 207, 55, .7)"],
+          shallowRipples: ["rgba(221, 255, 112, .86)", "rgba(145, 226, 65, .72)"],
+          reflection: "rgba(222, 255, 132, .82)",
+          bubble: "rgba(225, 255, 118, .88)",
         },
-        reedShades: ["#28555c", "#3e7476", "#63928b"],
-        reedBase: "#102834",
-        reedFlower: "#b1a3f4",
-        reedTip: "#9ae4d7",
-        beaconColors: ["#a9f6f1", "#70b9ce", "#e3fded"],
-        fogStops: ["rgba(135, 214, 233, .18)", "rgba(80, 161, 197, .1)"],
-        mushroomCaps: ["#69f0dc", "#9fc8ff", "#d5ec91", "#d3a9ff"],
+        reedShades: ["#52623a", "#6f7e42", "#91924a"],
+        reedBase: "#232b18",
+        reedFlower: "#bdca63",
+        reedTip: "#b4d65d",
+        deadTreeShades: ["#24271b", "#3a3b25", "#66583a", "#98a14a"],
+        ruinShades: ["#343b2b", "#5c6040", "#9baa5b"],
+        beaconColors: ["#d0ff64", "#8fb94f", "#f0ffd0"],
+        fogStops: ["rgba(170, 255, 75, .24)", "rgba(120, 194, 50, .14)"],
+        mushroomCaps: ["#b2f34b", "#d0ff72", "#8ddc43", "#d3d86a"],
       },
     },
   ];
@@ -384,6 +395,8 @@
   const enemies = [];
   const pools = [];
   const trees = [];
+  const deadTrees = [];
+  const ruins = [];
   const mudPatches = [];
   const stones = [];
   const logs = [];
@@ -472,6 +485,9 @@
   function createWorld() {
     for (const definition of activeLevel.switches || []) {
       worldSwitches.push({ ...definition, activated: false });
+    }
+    for (const definition of activeLevel.ruins || []) {
+      ruins.push({ ...definition, phase: random() * Math.PI * 2 });
     }
 
     for (const point of SUPPLY_POINTS) {
@@ -590,7 +606,8 @@
       });
     }
 
-    for (let index = 0; index < 155; index++) {
+    const treeCount = activeLevel.treeCount === undefined ? 155 : activeLevel.treeCount;
+    for (let index = 0; index < treeCount; index++) {
       let x = 25 + random() * 1750;
       let y = 20 + random() * 1160;
       let attempts = 0;
@@ -604,6 +621,30 @@
         y,
         size: 10 + random() * 12,
         tint: Math.floor(random() * 4),
+        phase: random() * Math.PI * 2,
+      });
+    }
+
+    for (let index = 0; index < (activeLevel.deadTreeCount || 0); index++) {
+      let x = 25 + random() * 1750;
+      let y = 30 + random() * 1140;
+      const size = 22 + random() * 20;
+      let attempts = 0;
+      while (
+        (isNearRoute(x, y, 65)
+          || isNearRewardOrSwitch(x, y, 54)
+          || ruins.some((ruin) => Math.hypot(x - ruin.x, y - ruin.y) < ruin.radius + 18))
+        && attempts < 28
+      ) {
+        x = 25 + random() * 1750;
+        y = 30 + random() * 1140;
+        attempts++;
+      }
+      deadTrees.push({
+        x,
+        y,
+        size,
+        angle: (random() - 0.5) * 0.24,
         phase: random() * Math.PI * 2,
       });
     }
@@ -712,7 +753,7 @@
   }
 
   function clearLevelWorld() {
-    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, worldSwitches, waterCurrents, floatingObstacles, waterCreatures, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, worldSwitches, waterCurrents, floatingObstacles, waterCreatures, enemies, pools, trees, deadTrees, ruins, mudPatches, stones, logs, grass, reeds]) {
       entities.length = 0;
     }
     collisionGrid.clear();
@@ -827,6 +868,12 @@
       if (!isNearRoute(tree.x, tree.y + 5, 48)) {
         addObstacle({ x: tree.x, y: tree.y + 5, radius: Math.max(9, tree.size * 0.68) });
       }
+    }
+    for (const deadTree of deadTrees) {
+      addObstacle({ x: deadTree.x, y: deadTree.y, radius: Math.max(8, deadTree.size * 0.22) });
+    }
+    for (const ruin of ruins) {
+      addObstacle({ x: ruin.x, y: ruin.y, radius: ruin.radius || 30 });
     }
     for (const stone of stones) {
       if (!isNearRoute(stone.x, stone.y, 36)) {
@@ -2016,6 +2063,89 @@
     context.fillRect(x + size * 0.22 + sway, tree.y - size * 0.45, 4, 3);
   }
 
+  function drawDeadTree(tree, time) {
+    const shades = activeLevel.palette.deadTreeShades || ["#292c25", "#454538", "#6a6548", "#a0a85c"];
+    const scale = tree.size / 30;
+    context.save();
+    context.translate(Math.round(tree.x / 3) * 3, Math.round(tree.y / 3) * 3);
+    context.rotate(tree.angle);
+    context.fillStyle = "rgba(4, 10, 7, .56)";
+    context.beginPath();
+    context.ellipse(2, 4, 15 * scale, 6 * scale, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = shades[0];
+    context.fillRect(-5 * scale, -13 * scale, 10 * scale, 19 * scale);
+    context.fillRect(-3 * scale, -30 * scale, 6 * scale, 20 * scale);
+    context.fillRect(-2 * scale, -40 * scale, 4 * scale, 13 * scale);
+    context.fillRect(-3 * scale, -28 * scale, -19 * scale, 4 * scale);
+    context.fillRect(-22 * scale, -36 * scale, 4 * scale, 12 * scale);
+    context.fillRect(2 * scale, -25 * scale, 18 * scale, 4 * scale);
+    context.fillRect(18 * scale, -34 * scale, 4 * scale, 13 * scale);
+    context.fillRect(-4 * scale, -18 * scale, -13 * scale, 4 * scale);
+    context.fillStyle = shades[1];
+    context.fillRect(-2 * scale, -37 * scale, 3 * scale, 12 * scale);
+    context.fillRect(4 * scale, -12 * scale, 2 * scale, 12 * scale);
+    context.fillRect(-17 * scale, -27 * scale, 10 * scale, 2 * scale);
+    context.fillRect(8 * scale, -24 * scale, 10 * scale, 2 * scale);
+    if (Math.sin(time * 1.8 + tree.phase) > 0.35) {
+      context.shadowColor = shades[3];
+      context.shadowBlur = 7;
+      context.fillStyle = shades[3];
+      context.fillRect(-4 * scale, -19 * scale, 3 * scale, 2 * scale);
+      context.fillRect(5 * scale, -31 * scale, 2 * scale, 2 * scale);
+    }
+    context.restore();
+  }
+
+  function drawRuin(ruin, time) {
+    const shades = activeLevel.palette.ruinShades || ["#343b2b", "#5c6040", "#9baa5b"];
+    const scale = ruin.scale || 1;
+    const glyphPulse = 0.55 + Math.sin(time * 2.3 + ruin.phase) * 0.25;
+    context.save();
+    context.translate(Math.round(ruin.x / 3) * 3, Math.round(ruin.y / 3) * 3);
+    context.rotate(ruin.rotation || 0);
+    context.scale(scale, scale);
+    context.fillStyle = "rgba(3, 10, 7, .58)";
+    context.beginPath();
+    context.ellipse(2, 7, 42, 20, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = shades[0];
+    context.fillRect(-36, -14, 25, 13);
+    context.fillRect(-6, -20, 27, 13);
+    context.fillRect(25, -8, 21, 13);
+    context.fillRect(-28, 13, 24, 11);
+    context.fillRect(8, 14, 31, 11);
+    context.fillStyle = shades[1];
+    context.fillRect(-34, -18, 19, 5);
+    context.fillRect(-2, -24, 20, 5);
+    context.fillRect(28, -12, 16, 5);
+    context.fillRect(-24, 9, 18, 5);
+    context.fillRect(12, 10, 24, 5);
+    context.fillStyle = shades[0];
+    context.fillRect(-23, -35, 12, 23);
+    context.fillRect(14, -32, 13, 17);
+    context.fillRect(-28, -38, 22, 6);
+    context.fillRect(11, -36, 20, 6);
+    context.fillStyle = shades[2];
+    context.fillRect(-20, -32, 3, 10);
+    context.fillRect(17, -29, 3, 9);
+    context.globalAlpha = glyphPulse;
+    context.shadowColor = activeLevel.palette.particles[0];
+    context.shadowBlur = 10;
+    context.strokeStyle = activeLevel.palette.particles[0];
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(-8, -3);
+    context.lineTo(0, -11);
+    context.lineTo(8, -3);
+    context.lineTo(0, 6);
+    context.closePath();
+    context.stroke();
+    context.fillStyle = shades[2];
+    context.fillRect(-2, -4, 4, 4);
+    context.restore();
+  }
+
   function drawGrassBlade(x, y, height, phase, tint, time, blade) {
     const greens = activeLevel.palette.grass;
     const wind = Math.sin(time * 0.7 + x * 0.004 + y * 0.003);
@@ -2203,6 +2333,60 @@
     context.arc(moonX - 6, moonY - 5, 5, 0, Math.PI * 2);
     context.arc(moonX + 7, moonY + 6, 3, 0, Math.PI * 2);
     context.fill();
+    context.restore();
+  }
+
+  function drawMysticLightning(time) {
+    const lightning = activeLevel.lightning;
+    if (!lightning) return;
+    const phase = time % lightning.interval;
+    const firstFlash = Math.max(0, 1 - Math.abs(phase - 0.2) / 0.08);
+    const secondFlash = Math.max(0, 1 - Math.abs(phase - 0.42) / 0.065) * 0.62;
+    const intensity = Math.max(firstFlash, secondFlash);
+    if (intensity < 0.01) return;
+
+    const scale = Math.max(frameWidth / 620, frameHeight / 410);
+    const visibleWidth = frameWidth / scale;
+    const visibleHeight = frameHeight / scale;
+    context.save();
+    context.globalAlpha = intensity * 0.2;
+    context.fillStyle = lightning.flashColor;
+    context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
+    context.globalCompositeOperation = "screen";
+    context.globalAlpha = intensity;
+    context.strokeStyle = lightning.boltColor;
+    context.shadowColor = lightning.boltColor;
+    context.shadowBlur = 16;
+    context.lineWidth = 2;
+
+    for (let bolt = 0; bolt < 2; bolt++) {
+      const startX = camera.x + visibleWidth * (0.28 + bolt * 0.43);
+      let x = startX;
+      const topY = camera.y + 4;
+      const endY = camera.y + visibleHeight * (0.48 + bolt * 0.12);
+      const points = [{ x, y: topY }];
+      context.beginPath();
+      context.moveTo(x, topY);
+      for (let segment = 1; segment <= 8; segment++) {
+        x += Math.sin(time * 1.7 + segment * 2.4 + bolt * 3.2) * visibleWidth * 0.017;
+        const y = topY + (endY - topY) * segment / 8;
+        points.push({ x, y });
+        context.lineTo(x, y);
+      }
+      context.stroke();
+
+      context.lineWidth = 1.2;
+      for (let branch = 2; branch <= 6; branch += 2) {
+        const origin = points[branch];
+        const direction = branch % 4 === 0 ? 1 : -1;
+        context.beginPath();
+        context.moveTo(origin.x, origin.y);
+        context.lineTo(origin.x + direction * visibleWidth * 0.035, origin.y + visibleHeight * 0.04);
+        context.lineTo(origin.x + direction * visibleWidth * 0.052, origin.y + visibleHeight * 0.11);
+        context.stroke();
+      }
+      context.lineWidth = 2;
+    }
     context.restore();
   }
 
@@ -2402,6 +2586,12 @@
       if (isVisible(stone.x, stone.y, stone.size + 5) && !isNearRoute(stone.x, stone.y, 36)) {
         drawStone(stone, time);
       }
+    }
+    for (const ruin of ruins) {
+      if (isVisible(ruin.x, ruin.y, 60)) drawRuin(ruin, time);
+    }
+    for (const tree of deadTrees) {
+      if (isVisible(tree.x, tree.y, tree.size + 10)) drawDeadTree(tree, time);
     }
     for (const tree of trees) {
       if (isVisible(tree.x, tree.y, tree.size + 8) && !isNearRoute(tree.x, tree.y, 48)) {
@@ -2709,6 +2899,7 @@
     drawWorldDetails(time / 1000);
     drawWaterHazards(time / 1000);
     if (activeLevel.night) drawNightAtmosphere(time / 1000);
+    drawMysticLightning(time / 1000);
     drawFog(time / 1000);
     drawAmbientParticles(time / 1000);
     if (activeLevel.night) drawMushrooms(time / 1000);
