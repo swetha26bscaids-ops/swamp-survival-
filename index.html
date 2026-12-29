@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101713">
-    <meta name="description" content="Find supplies, outlast the swamp, and make it to the rescue beacon in this little canvas survival game.">
+    <meta name="description" content="Follow the grassy trail, find supplies, and reach the exit in this sunny pixel-art swamp survival game.">
     <title>Swamp Survival</title>
     <link rel="stylesheet" href="styles.css">
     <script src="game.js" defer></script>
@@ -29,7 +29,7 @@
             <p class="section-label">YOUR OBJECTIVE</p>
             <div class="objective-row">
               <span class="objective-icon" aria-hidden="true">⌖</span>
-              <p>Find <strong>5 supply caches</strong>, then reach the rescue beacon.</p>
+              <p>Find <strong>5 supply caches</strong>, then follow the grass trail to the exit.</p>
             </div>
           </div>
 
@@ -62,11 +62,11 @@
             <span class="coordinates" id="coordinates">SECTOR A1</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="game-canvas" tabindex="0" aria-label="Top-down view of the swamp. Move with WASD or arrow keys, hold Shift to sprint, collect five supply caches, and reach the rescue beacon."></canvas>
+            <canvas id="game-canvas" tabindex="0" aria-label="Top-down view of the sunny swamp. Follow the grassy trail, collect five supply caches, and reach the marked exit."></canvas>
             <div class="game-message" id="game-message" role="status" aria-live="polite">
               <span class="message-kicker">FIELD BRIEFING</span>
               <h2 id="message-title">Find your way out.</h2>
-              <p id="message-copy">Collect all 5 supply caches and reach the beacon. Sprint carefully and rest to recover your stamina.</p>
+              <p id="message-copy">Follow the grass trail, collect all 5 caches, and reach the exit. Sprint carefully and rest to recover your stamina.</p>
               <button class="primary-button" id="start-button" type="button">Enter the marsh <span aria-hidden="true">→</span></button>
             </div>
           </div>
@@ -74,7 +74,7 @@
             <div class="legend">
               <span><i class="legend-dot supply-dot"></i> SUPPLY CACHE</span>
               <span><i class="legend-dot threat-dot"></i> BOG STALKER</span>
-              <span><i class="legend-dot beacon-dot"></i> RESCUE BEACON</span>
+              <span><i class="legend-dot beacon-dot"></i> EXIT BEACON</span>
             </div>
             <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">↻ <span>RESTART</span></button>
           </div>
@@ -163,9 +163,9 @@
         <p class="dialog-intro">The marsh is a maze. Keep your head, keep moving.</p>
         <ul class="guide-list">
           <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, and map edges block your path.</small></span></li>
-          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five glowing supply caches to reveal the rescue beacon.</small></span></li>
+          <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Find all five glowing supply caches to open the exit at the end of the grass trail.</small></span></li>
           <li><span class="guide-icon">◉</span><span><strong>Manage stamina</strong><small>Sprinting drains stamina quickly; walking uses a little. Rest to recover. Exhaustion slows you down until you catch your breath.</small></span></li>
-          <li><span class="guide-icon">⌖</span><span><strong>Get out</strong><small>Once the beacon is unlocked, make your way to it to escape.</small></span></li>
+          <li><span class="guide-icon">⌖</span><span><strong>Get out</strong><small>Follow the marked trail to the exit at the far end of the swamp.</small></span></li>
         </ul>
         <button class="dialog-action" type="button" data-close-dialog="instructions-dialog">GOT IT <span aria-hidden="true">→</span></button>
       </dialog>

@@ -1,6 +1,6 @@
 # Swamp Survival
 
-A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. The marsh is rendered in a hand-built pixel-art style with animated water, windblown reeds, drifting fog, and a layered forest. No build step or dependencies are required.
+A small, responsive top-down survival game built with HTML, CSS, vanilla JavaScript, and the HTML5 Canvas API. Explore a sunny forgotten swamp with a clear grassy route from the marked start to the exit, shallow water, animated reeds, drifting fog, and a layered pixel-art forest. No build step or dependencies are required.
 
 ## Run it
 
@@ -21,8 +21,8 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Stop moving to rest. After a short breath-catching delay, stamina recovers; reaching zero causes exhaustion and slows you until you recover.
 - Balance: walking drains 2.4 stamina/sec, sprinting 18/sec, and resting restores 22/sec after a 0.85-second delay. Exhaustion clears at 20 stamina; supply caches restore 20.
 - Movement accelerates and eases to a stop; trees, stones, and the edge of the map are solid.
-- Find all five glowing supply caches to unlock the rescue beacon.
-- Avoid the bog stalkers and reach the beacon before your condition runs out.
+- Follow the grassy trail and find all five glowing supply caches to open the exit.
+- Avoid the bog stalkers and reach the marked exit before your condition runs out.
 - Press **Restart** at any time to start over.
 
 ## Files

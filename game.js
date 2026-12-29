@@ -28,7 +28,13 @@
   const sprintButton = document.querySelector("#sprint-toggle");
 
   const WORLD = { width: 1800, height: 1200 };
+  const START = { x: 145, y: 150 };
   const GOAL = { x: 1630, y: 1015 };
+  const SUPPLY_POINTS = [
+    { x: 420, y: 230 }, { x: 700, y: 355 }, { x: 965, y: 470 },
+    { x: 1220, y: 620 }, { x: 1450, y: 805 },
+  ];
+  const ROUTE_NODES = [START, ...SUPPLY_POINTS, GOAL];
   const TOTAL_SUPPLIES = 5;
   const COLLISION_CELL_SIZE = 64;
   const SPRINT_SPEED = 238;
@@ -41,7 +47,7 @@
   const keys = new Set();
   const heldDirections = new Set();
   const player = {
-    x: 145, y: 150, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
+    x: START.x, y: START.y, vx: 0, vy: 0, radius: 13, speed: 148, health: 100, stamina: 100,
     facing: "down", walkPhase: 0, walking: false, sprinting: false, exhausted: false,
     inputActive: false, recoveryDelay: 0,
   };
@@ -75,14 +81,24 @@
     return (seed - 1) / 2147483646;
   }
 
+  function isNearRoute(x, y, clearance) {
+    for (let index = 0; index < ROUTE_NODES.length - 1; index++) {
+      const start = ROUTE_NODES[index];
+      const end = ROUTE_NODES[index + 1];
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const lengthSquared = dx * dx + dy * dy;
+      const projection = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / lengthSquared));
+      const nearestX = start.x + projection * dx;
+      const nearestY = start.y + projection * dy;
+      if (Math.hypot(x - nearestX, y - nearestY) < clearance) return true;
+    }
+    return false;
+  }
+
   function createWorld() {
-    const points = [
-      [420, 230], [750, 355], [1065, 220], [1300, 550], [755, 770],
-      [1135, 925], [360, 875], [1465, 300], [930, 555], [155, 560],
-    ];
-    for (let index = 0; index < TOTAL_SUPPLIES; index++) {
-      const [x, y] = points[index];
-      supplies.push({ x, y, found: false, phase: random() * Math.PI * 2 });
+    for (const point of SUPPLY_POINTS) {
+      supplies.push({ x: point.x, y: point.y, found: false, phase: random() * Math.PI * 2 });
     }
 
     for (let index = 0; index < 8; index++) {
@@ -108,9 +124,17 @@
     }
 
     for (let index = 0; index < 155; index++) {
+      let x = 25 + random() * 1750;
+      let y = 20 + random() * 1160;
+      let attempts = 0;
+      while (isNearRoute(x, y, 52) && attempts < 24) {
+        x = 25 + random() * 1750;
+        y = 20 + random() * 1160;
+        attempts++;
+      }
       trees.push({
-        x: 25 + random() * 1750,
-        y: 20 + random() * 1160,
+        x,
+        y,
         size: 10 + random() * 12,
         tint: Math.floor(random() * 4),
         phase: random() * Math.PI * 2,
@@ -166,7 +190,7 @@
   function buildCollisionGrid() {
     collisionGrid.clear();
     const clearings = [
-      { x: 145, y: 150, radius: 48 },
+      { x: START.x, y: START.y, radius: 48 },
       { x: GOAL.x, y: GOAL.y, radius: 52 },
       ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
     ];
@@ -181,8 +205,12 @@
       collisionGrid.set(key, cell);
     }
 
-    for (const tree of trees) addObstacle(tree.x, tree.y + 5, Math.max(9, tree.size * 0.68));
-    for (const stone of stones) addObstacle(stone.x, stone.y, Math.max(4, stone.size * 0.58));
+    for (const tree of trees) {
+      if (!isNearRoute(tree.x, tree.y + 5, 48)) addObstacle(tree.x, tree.y + 5, Math.max(9, tree.size * 0.68));
+    }
+    for (const stone of stones) {
+      if (!isNearRoute(stone.x, stone.y, 36)) addObstacle(stone.x, stone.y, Math.max(4, stone.size * 0.58));
+    }
   }
 
   function drawPixelEllipse(target, centerX, centerY, radiusX, radiusY, color, pixelSize) {
@@ -202,21 +230,92 @@
     }
   }
 
+  function drawGrassyTrail(target) {
+    function traceTrail() {
+      target.beginPath();
+      target.moveTo(ROUTE_NODES[0].x, ROUTE_NODES[0].y);
+      for (let index = 0; index < ROUTE_NODES.length - 1; index++) {
+        const start = ROUTE_NODES[index];
+        const end = ROUTE_NODES[index + 1];
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const distance = Math.hypot(dx, dy);
+        const bend = index % 2 === 0 ? 20 : -20;
+        const controlX = (start.x + end.x) / 2 - (dy / distance) * bend;
+        const controlY = (start.y + end.y) / 2 + (dx / distance) * bend;
+        target.quadraticCurveTo(controlX, controlY, end.x, end.y);
+      }
+    }
+
+    target.save();
+    target.lineCap = "round";
+    target.lineJoin = "round";
+    traceTrail();
+    target.strokeStyle = "#526c40";
+    target.lineWidth = 108;
+    target.stroke();
+    traceTrail();
+    target.strokeStyle = "#91a957";
+    target.lineWidth = 88;
+    target.stroke();
+    traceTrail();
+    target.strokeStyle = "#83a454";
+    target.lineWidth = 67;
+    target.stroke();
+    traceTrail();
+    target.strokeStyle = "rgba(187, 204, 119, .48)";
+    target.lineWidth = 2;
+    target.setLineDash([5, 15]);
+    target.stroke();
+    target.setLineDash([]);
+
+    for (let segment = 0; segment < ROUTE_NODES.length - 1; segment++) {
+      const start = ROUTE_NODES[segment];
+      const end = ROUTE_NODES[segment + 1];
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const distance = Math.hypot(dx, dy);
+      const bend = segment % 2 === 0 ? 20 : -20;
+      const controlX = (start.x + end.x) / 2 - (dy / distance) * bend;
+      const controlY = (start.y + end.y) / 2 + (dx / distance) * bend;
+      const normalX = -dy / distance;
+      const normalY = dx / distance;
+      const samples = Math.ceil(distance / 25);
+
+      for (let sample = 2; sample < samples; sample += 2) {
+        const t = sample / samples;
+        const inverse = 1 - t;
+        const centerX = inverse * inverse * start.x + 2 * inverse * t * controlX + t * t * end.x;
+        const centerY = inverse * inverse * start.y + 2 * inverse * t * controlY + t * t * end.y;
+        for (let fleck = 0; fleck < 3; fleck++) {
+          const offset = (random() - 0.5) * 55;
+          const x = Math.round((centerX + normalX * offset) / 4) * 4;
+          const y = Math.round((centerY + normalY * offset) / 4) * 4;
+          target.fillStyle = ["#9ab362", "#76984f", "#a9b969", "#6f914d"][Math.floor(random() * 4)];
+          target.globalAlpha = 0.35 + random() * 0.35;
+          target.fillRect(x, y, random() > 0.7 ? 8 : 4, 4);
+        }
+      }
+    }
+    target.globalAlpha = 1;
+    target.restore();
+  }
+
   function createTerrainLayer() {
     const terrain = document.createElement("canvas");
     terrain.width = WORLD.width;
     terrain.height = WORLD.height;
     const ground = terrain.getContext("2d");
     ground.imageSmoothingEnabled = false;
-    ground.fillStyle = "#304635";
+    ground.fillStyle = "#6d8b50";
     ground.fillRect(0, 0, WORLD.width, WORLD.height);
 
-    const earthTones = ["#2c4232", "#314836", "#354a37", "#2d4535", "#394a38"];
+    const earthTones = ["#65864b", "#6e8f50", "#779653", "#608047", "#7d9955", "#708d4e"];
     for (let y = 0; y < WORLD.height; y += 24) {
       for (let x = 0; x < WORLD.width; x += 24) {
         const tone = earthTones[Math.floor(random() * earthTones.length)];
         ground.fillStyle = tone;
-        ground.globalAlpha = 0.24 + random() * 0.22;
+        ground.globalAlpha = 0.25 + random() * 0.22;
         ground.fillRect(x, y, 24, 24);
         ground.globalAlpha = 1;
 
@@ -229,22 +328,23 @@
     }
 
     for (const patch of mudPatches) {
-      drawPixelEllipse(ground, patch.x, patch.y, patch.rx + 6, patch.ry + 4, "#293a2d", 5);
-      drawPixelEllipse(ground, patch.x, patch.y, patch.rx, patch.ry, "#423a2b", 5);
-      drawPixelEllipse(ground, patch.x - 3, patch.y - 2, patch.rx * 0.62, patch.ry * 0.53, "#4a402e", 5);
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx + 6, patch.ry + 4, "#52663e", 5);
+      drawPixelEllipse(ground, patch.x, patch.y, patch.rx, patch.ry, "#796640", 5);
+      drawPixelEllipse(ground, patch.x - 3, patch.y - 2, patch.rx * 0.62, patch.ry * 0.53, "#8d7747", 5);
     }
 
     for (const pool of pools) {
       ground.save();
       ground.translate(pool.x, pool.y);
       ground.rotate(pool.rotation);
-      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, "#344835", 6);
-      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, "#193d3b", 6);
-      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, "#1c4841", 6);
-      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, "rgba(146, 184, 137, .24)", 3);
+      drawPixelEllipse(ground, 0, 0, pool.rx + 9, pool.ry + 7, "#667f4c", 6);
+      drawPixelEllipse(ground, 0, 0, pool.rx, pool.ry, "#3d7970", 6);
+      drawPixelEllipse(ground, -3, -2, pool.rx * 0.72, pool.ry * 0.67, "#4a8d7b", 6);
+      drawPixelEllipse(ground, -pool.rx * 0.22, -pool.ry * 0.28, pool.rx * 0.26, 3, "rgba(197, 221, 151, .42)", 3);
       ground.restore();
     }
 
+    drawGrassyTrail(ground);
     return terrain;
   }
 
@@ -263,8 +363,8 @@
     running = false;
     keys.clear();
     heldDirections.clear();
-    player.x = 145;
-    player.y = 150;
+    player.x = START.x;
+    player.y = START.y;
     player.vx = 0;
     player.vy = 0;
     player.health = 100;
@@ -288,7 +388,7 @@
       enemy.y = 170 + (index * 113) % 830;
     });
     updateHud();
-    showMessage("Find your way out.", "Collect all 5 supply caches and reach the beacon. Sprint carefully and rest to recover your stamina.", "Enter the marsh", true);
+    showMessage("Find your way out.", "Follow the grass trail, collect all 5 caches, and reach the exit. Sprint carefully and rest to recover your stamina.", "Enter the marsh", true);
     render();
   }
 
@@ -393,7 +493,7 @@
     const second = Math.floor(elapsed % 60).toString().padStart(2, "0");
     elapsedTime.textContent = `${minute}:${second}`;
     if (collected === TOTAL_SUPPLIES) {
-      coordinates.textContent = "BEACON UNLOCKED";
+      coordinates.textContent = "EXIT OPEN";
     } else {
       const column = String.fromCharCode(65 + Math.min(7, Math.floor(player.x / (WORLD.width / 8))));
       const row = Math.min(8, Math.floor(player.y / (WORLD.height / 8)) + 1);
@@ -506,7 +606,7 @@
       playTone(620, 0.24, 0.16);
       if (collected === TOTAL_SUPPLIES) {
         playTone(850, 0.42, 0.13);
-        coordinates.textContent = "BEACON UNLOCKED";
+        coordinates.textContent = "EXIT OPEN";
       }
     }
   }
@@ -605,10 +705,10 @@
 
   function drawTree(tree, time) {
     const shades = [
-      ["#1d3528", "#294733", "#3b5a3b", "#719054"],
-      ["#20372b", "#2d4b35", "#476342", "#84995a"],
-      ["#23392b", "#31503a", "#496343", "#94a05b"],
-      ["#1c3329", "#294638", "#3c5941", "#78945e"],
+      ["#31563a", "#426c41", "#63884a", "#a9ba62"],
+      ["#365a3b", "#4b7445", "#6d914c", "#b2be68"],
+      ["#3b5d3b", "#537947", "#77954e", "#c0c36d"],
+      ["#2f533a", "#416b43", "#61874b", "#9fb85e"],
     ][tree.tint];
     const x = Math.round(tree.x / 3) * 3;
     const sway = Math.round(Math.sin(time * 1.35 + tree.phase) * 1.5) * 2;
@@ -721,19 +821,65 @@
     context.restore();
   }
 
+  function drawSunlight(time) {
+    const scale = Math.max(frameWidth / 620, frameHeight / 410);
+    const visibleWidth = frameWidth / scale;
+    const visibleHeight = frameHeight / scale;
+    const x = camera.x + visibleWidth * 0.74 + Math.sin(time * 0.07) * 32;
+    const y = camera.y + visibleHeight * 0.19;
+    const radius = Math.max(220, visibleWidth * 0.55);
+    const light = context.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, "rgba(249, 231, 153, .13)");
+    light.addColorStop(0.55, "rgba(221, 231, 147, .055)");
+    light.addColorStop(1, "rgba(221, 231, 147, 0)");
+    context.save();
+    context.globalCompositeOperation = "screen";
+    context.fillStyle = light;
+    context.fillRect(camera.x, camera.y, visibleWidth, visibleHeight);
+    context.restore();
+  }
+
   function drawWorldDetails(time) {
     for (const clump of grass) {
-      if (isVisible(clump.x, clump.y, clump.height + 5)) drawGrassClump(clump, time);
+      if (isVisible(clump.x, clump.y, clump.height + 5) && !isNearRoute(clump.x, clump.y, 37)) {
+        drawGrassClump(clump, time);
+      }
     }
     for (const reed of reeds) {
-      if (isVisible(reed.x, reed.y, reed.height + 8)) drawReed(reed, time);
+      if (isVisible(reed.x, reed.y, reed.height + 8) && !isNearRoute(reed.x, reed.y, 42)) {
+        drawReed(reed, time);
+      }
     }
     for (const stone of stones) {
-      if (isVisible(stone.x, stone.y, stone.size + 5)) drawStone(stone, time);
+      if (isVisible(stone.x, stone.y, stone.size + 5) && !isNearRoute(stone.x, stone.y, 36)) {
+        drawStone(stone, time);
+      }
     }
     for (const tree of trees) {
-      if (isVisible(tree.x, tree.y, tree.size + 8)) drawTree(tree, time);
+      if (isVisible(tree.x, tree.y, tree.size + 8) && !isNearRoute(tree.x, tree.y, 48)) {
+        drawTree(tree, time);
+      }
     }
+  }
+
+  function drawStartMarker() {
+    const x = START.x - 47;
+    const y = START.y;
+    context.fillStyle = "rgba(36, 57, 34, .82)";
+    context.fillRect(x - 9, y + 9, 20, 6);
+    context.fillStyle = "#725b37";
+    context.fillRect(x - 7, y - 5, 14, 14);
+    context.fillStyle = "#b4a05f";
+    context.fillRect(x - 9, y - 8, 18, 4);
+    context.fillStyle = "#405c3c";
+    context.fillRect(x - 4, y - 2, 8, 7);
+    context.fillStyle = "#d1e08a";
+    context.fillRect(x + 8, y - 22, 3, 25);
+    context.fillRect(x + 11, y - 22, 12, 8);
+    context.fillStyle = "#eef0b0";
+    context.font = "9px monospace";
+    context.textAlign = "center";
+    context.fillText("START", x + 7, y - 29);
   }
 
   function drawSupply(supply, time) {
@@ -760,19 +906,22 @@
     context.save();
     context.translate(GOAL.x, GOAL.y);
     const pulse = 0.65 + Math.sin(time * 3) * .17;
-    context.strokeStyle = `rgba(130, 224, 193, ${pulse * .54})`;
+    context.strokeStyle = `rgba(174, 231, 153, ${pulse * .62})`;
     context.lineWidth = 2;
     context.beginPath();
     context.arc(0, 0, 21 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
     context.stroke();
-    context.fillStyle = collected === TOTAL_SUPPLIES ? "#a2f1d8" : "#78b29d";
+    context.fillStyle = collected === TOTAL_SUPPLIES ? "#d4f58d" : "#a8cf86";
     context.beginPath();
-    context.arc(0, 0, 7, 0, Math.PI * 2);
+    context.arc(0, 0, 8, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#d7f4e3";
+    context.fillStyle = "#f3f0b4";
     context.font = "10px monospace";
     context.textAlign = "center";
-    context.fillText(collected === TOTAL_SUPPLIES ? "RESCUE" : "BEACON", 0, -26);
+    context.fillText("EXIT", 0, -27);
+    context.fillStyle = "#e3e7c1";
+    context.font = "7px monospace";
+    context.fillText(collected === TOTAL_SUPPLIES ? "OPEN" : "5 CACHES", 0, -15);
     context.restore();
   }
 
@@ -849,8 +998,10 @@
     context.scale(scale, scale);
     context.translate(-camera.x, -camera.y);
     drawBackground(time / 1000);
+    drawSunlight(time / 1000);
     drawWorldDetails(time / 1000);
     drawFog(time / 1000);
+    if (isVisible(START.x, START.y, 52)) drawStartMarker();
     drawBeacon(time / 1000);
     for (const supply of supplies) {
       if (!supply.found) drawSupply(supply, time / 1000);
