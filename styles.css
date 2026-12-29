@@ -115,6 +115,10 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
   transition: opacity .25s ease, visibility .25s ease;
 }
 .game-message.is-hidden { visibility: hidden; opacity: 0; pointer-events: none; }
+.game-message.level-transition {
+  background: linear-gradient(90deg, rgba(10, 20, 15, .96), rgba(16, 31, 22, .82) 62%, rgba(10, 20, 15, .34));
+  animation: level-briefing-enter .42s ease-out both;
+}
 .message-kicker { color: var(--lime); font-family: var(--mono); font-size: 9px; letter-spacing: .14em; }
 .game-message h2 { max-width: 360px; margin: 14px 0 10px; font-size: clamp(28px, 4vw, 46px); line-height: 1.05; letter-spacing: -.055em; font-weight: 600; }
 .game-message p { max-width: 330px; margin: 0 0 22px; color: #bbc5b9; font-size: 12px; line-height: 1.7; }
@@ -136,6 +140,7 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
     radial-gradient(ellipse at 82% 18%, rgba(196, 238, 118, .14), transparent 38%),
     linear-gradient(115deg, rgba(10, 20, 15, .97), rgba(17, 34, 24, .93));
 }
+.victory-screen:not([hidden]) { animation: victory-reveal .38s ease-out both; }
 .victory-screen h2 { margin: 9px 0 5px; font-size: clamp(26px, 4vw, 40px); line-height: 1.05; letter-spacing: -.05em; }
 .victory-screen > p:not(.victory-countdown) { max-width: 440px; margin: 0 0 15px; color: #b9c5b6; font-size: 11px; line-height: 1.55; }
 .score-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; margin: 0 0 12px; }
@@ -216,6 +221,7 @@ kbd { display: inline-block; margin-left: 3px; padding: 2px 4px; border: 1px sol
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .game-message.level-transition, .victory-screen:not([hidden]) { animation: none; }
 }
 
 /* Animated title screen */
@@ -431,6 +437,8 @@ kbd { display: inline-block; margin-left: 3px; padding: 2px 4px; border: 1px sol
 .exit-dialog { width: min(410px, calc(100% - 36px)); }
 
 @keyframes moon-breathe { from { opacity: .6; transform: translate(-50%, -10%) scale(.94); } to { opacity: 1; transform: translate(-50%, -10%) scale(1.06); } }
+@keyframes level-briefing-enter { from { opacity: 0; transform: translateY(8px); filter: blur(2px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+@keyframes victory-reveal { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: scale(1); } }
 @keyframes mist-slide { from { transform: translateX(-6%) scaleX(.9); } to { transform: translateX(12%) scaleX(1.12); } }
 @keyframes water-drift { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 180px 70px; } }
 @keyframes firefly-drift { from { opacity: .25; transform: translate3d(-9px, 8px, 0) scale(.8); } to { opacity: 1; transform: translate3d(12px, -15px, 0) scale(1.2); } }

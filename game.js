@@ -87,6 +87,7 @@
       dangerRouteNodes: [{ x: 700, y: 355 }, { x: 830, y: 300 }, { x: 965, y: 470 }],
       recoveryPoints: [{ x: 545, y: 278 }, { x: 1080, y: 535 }, { x: 1480, y: 900 }],
       enemyCount: 8,
+      ambientParticleCount: 72,
       seed: 907,
       palette: {
         ground: "#6d8b50",
@@ -95,6 +96,8 @@
         trailBorder: "#91a957",
         trailCenter: "#83a454",
         flecks: ["#9ab362", "#76984f", "#a9b969", "#6f914d"],
+        grass: ["#6e9051", "#8a9b5b", "#52794a", "#a0a765"],
+        particles: ["#d9e89a", "#c5e8a9", "#f0d98a"],
         deepWater: "#214b55",
         shallowWater: "#3d7970",
       },
@@ -132,6 +135,7 @@
       dangerRouteNodes: [{ x: 650, y: 780 }, { x: 800, y: 850 }, { x: 930, y: 630 }],
       recoveryPoints: [{ x: 520, y: 845 }, { x: 1080, y: 535 }, { x: 1540, y: 210 }],
       enemyCount: 10,
+      ambientParticleCount: 48,
       seed: 2701,
       palette: {
         ground: "#536d66",
@@ -140,6 +144,8 @@
         trailBorder: "#849889",
         trailCenter: "#a0ad91",
         flecks: ["#a9b899", "#7f9c88", "#b8b894", "#739083"],
+        grass: ["#647f70", "#8a9b82", "#506f65", "#a0aa8a"],
+        particles: ["#b5dfcd", "#c6ddaa", "#d9d19a"],
         deepWater: "#193e4d",
         shallowWater: "#35666c",
       },
@@ -183,6 +189,8 @@
   const collectibles = [];
   const recoveryPoints = [];
   const pickupEffects = [];
+  const ambientParticles = [];
+  const burstParticles = [];
   const enemies = [];
   const pools = [];
   const trees = [];
@@ -379,10 +387,21 @@
 
     terrainLayer = createTerrainLayer();
     buildCollisionGrid();
+    for (let index = 0; index < activeLevel.ambientParticleCount; index++) {
+      ambientParticles.push({
+        x: random() * WORLD.width,
+        y: random() * WORLD.height,
+        phase: random() * Math.PI * 2,
+        speed: 0.45 + random() * 0.8,
+        drift: 5 + random() * 13,
+        size: random() > 0.82 ? 3 : 2,
+        color: activeLevel.palette.particles[Math.floor(random() * activeLevel.palette.particles.length)],
+      });
+    }
   }
 
   function clearLevelWorld() {
-    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
       entities.length = 0;
     }
     collisionGrid.clear();
@@ -652,6 +671,7 @@
 
   function showMessage(title, copy, buttonLabel, showButton) {
     victoryScreen.hidden = true;
+    message.classList.remove("level-transition");
     messageTitle.textContent = title;
     messageCopy.textContent = copy;
     startButton.innerHTML = `${buttonLabel} <span aria-hidden="true">→</span>`;
@@ -685,7 +705,9 @@
 
     loadLevel(activeLevelIndex + 1, true);
     showMessage(`LEVEL ${activeLevel.number} — ${activeLevel.name}`, activeLevel.briefing, "", false);
+    message.classList.add("level-transition");
     levelBriefingTimeout = window.setTimeout(() => {
+      message.classList.remove("level-transition");
       message.classList.add("is-hidden");
       levelBriefingTimeout = null;
       begin();
@@ -784,12 +806,12 @@
     if (enabled && audioContext.state === "suspended") audioContext.resume();
   }
 
-  function playTone(frequency, duration, volume) {
+  function playTone(frequency, duration, volume, waveform = "sine", delay = 0) {
     if (!soundEnabled || !audioContext) return;
-    const now = audioContext.currentTime;
+    const now = audioContext.currentTime + delay;
     const oscillator = audioContext.createOscillator();
     const envelope = audioContext.createGain();
-    oscillator.type = "sine";
+    oscillator.type = waveform;
     oscillator.frequency.setValueAtTime(frequency, now);
     oscillator.frequency.exponentialRampToValueAtTime(Math.max(40, frequency * 0.72), now + duration);
     envelope.gain.setValueAtTime(volume, now);
@@ -810,8 +832,26 @@
       recovery: [390, 780],
     }[type];
     if (!notes) return;
-    playTone(notes[0], 0.16, 0.13);
-    playTone(notes[1], 0.22, 0.1);
+    playTone(notes[0], 0.14, 0.11, "triangle");
+    playTone(notes[1], 0.19, 0.08, "sine", 0.07);
+  }
+
+  function spawnParticleBurst(x, y, color, count = 10) {
+    for (let index = 0; index < count; index++) {
+      const angle = Math.PI * 2 * index / count + random() * 0.3;
+      const speed = 20 + random() * 44;
+      burstParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        age: 0,
+        lifetime: 0.35 + random() * 0.32,
+        size: random() > 0.65 ? 3 : 2,
+        color,
+      });
+    }
+    if (burstParticles.length > 220) burstParticles.splice(0, burstParticles.length - 180);
   }
 
   function updateHud() {
@@ -980,6 +1020,10 @@
       player.vy = 0;
     }
 
+    const wasOnDangerRoute = player.onDangerRoute;
+    player.onDangerRoute = isOnDangerRoute(player.x, player.y);
+    if (!wasOnDangerRoute && player.onDangerRoute) playTone(235, 0.13, 0.055, "triangle");
+
     const distance = Math.hypot(player.x - startX, player.y - startY);
     player.walking = distance > 0.1;
     player.sprinting = wantsSprint && player.walking;
@@ -1003,10 +1047,13 @@
       enemy.x = Math.max(22, Math.min(WORLD.width - 22, enemy.x));
       enemy.y = Math.max(22, Math.min(WORLD.height - 22, enemy.y));
 
-      if (distance < player.radius + enemy.radius && damageCooldown <= 0) {
+      const contactDistance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+      if (contactDistance < player.radius + enemy.radius && damageCooldown <= 0) {
         player.health = Math.max(0, player.health - 17);
         damageCooldown = 1.05;
-        playTone(115, 0.3, 0.2);
+        playTone(145, 0.16, 0.13, "triangle");
+        playTone(82, 0.22, 0.09, "sawtooth", 0.045);
+        spawnParticleBurst(player.x, player.y, "#e5a078", 12);
       }
     }
   }
@@ -1020,9 +1067,11 @@
       score += 250;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       playPickupSound("cache");
+      spawnParticleBurst(supply.x, supply.y, "#d3ee84", 14);
       pickupEffects.push({ x: supply.x, y: supply.y, color: "#d3ee84", title: activeLevel.supplyRewardTitle, age: 0 });
       if (collected === TOTAL_SUPPLIES) {
-        playTone(850, 0.42, 0.13);
+        playTone(850, 0.42, 0.13, "triangle");
+        playTone(1120, 0.5, 0.075, "sine", 0.12);
         coordinates.textContent = `${activeLevel.exitLabel.toUpperCase()} OPEN`;
       }
     }
@@ -1039,6 +1088,7 @@
       score += reward.points;
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       playPickupSound(pickup.type);
+      spawnParticleBurst(pickup.x, pickup.y, reward.color, 10);
       pickupEffects.push({ x: pickup.x, y: pickup.y, color: reward.color, title: reward.title, age: 0 });
     }
   }
@@ -1066,6 +1116,7 @@
       if (player.exhausted && player.stamina >= EXHAUSTION_RECOVERY_THRESHOLD) player.exhausted = false;
       score += 100;
       playPickupSound("recovery");
+      spawnParticleBurst(point.x, point.y, "#a9e3be", 16);
       pickupEffects.push({ x: point.x, y: point.y, color: "#a9e3be", title: "REST +100", age: 0 });
       player.atRecoveryPoint = false;
     }
@@ -1077,6 +1128,18 @@
     for (let index = pickupEffects.length - 1; index >= 0; index--) {
       pickupEffects[index].age += delta;
       if (pickupEffects[index].age >= 1.15) pickupEffects.splice(index, 1);
+    }
+    for (let index = burstParticles.length - 1; index >= 0; index--) {
+      const particle = burstParticles[index];
+      particle.age += delta;
+      if (particle.age >= particle.lifetime) {
+        burstParticles.splice(index, 1);
+        continue;
+      }
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
+      particle.vy += 12 * delta;
+      particle.vx *= Math.pow(0.94, delta * 60);
     }
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
@@ -1106,11 +1169,14 @@
     if (player.health <= 0) {
       running = false;
       finished = true;
-      playTone(82, 0.65, 0.17);
+      playTone(82, 0.65, 0.17, "triangle");
+      spawnParticleBurst(player.x, player.y, "#d9826a", 16);
       showMessage("The marsh takes you.", `${activeLevel.name} ended with ${collected} of ${TOTAL_SUPPLIES} objectives recovered. Level score: ${score}. Campaign score: ${campaignScore + score}.`, "Restart campaign", true);
     } else if (collected === TOTAL_SUPPLIES && Math.hypot(player.x - GOAL.x, player.y - GOAL.y) < 40) {
       score += 500;
-      playTone(740, 0.55, 0.16);
+      playTone(740, 0.55, 0.16, "triangle");
+      playTone(980, 0.7, 0.09, "sine", 0.14);
+      spawnParticleBurst(GOAL.x, GOAL.y, activeLevel.palette.particles[0], 24);
       showVictoryScreen();
     }
     updateHud();
@@ -1137,18 +1203,28 @@
       context.save();
       context.translate(pool.x, pool.y);
       context.rotate(pool.rotation);
-      for (let ripple = 0; ripple < 3; ripple++) {
+      for (let ripple = 0; ripple < 4; ripple++) {
         const phase = time * (0.8 + ripple * 0.13) + pool.phase + ripple * 2.1;
         const x = Math.round((Math.sin(phase) * pool.rx * 0.43) / 3) * 3;
         const y = Math.round((Math.cos(phase * 0.8) * pool.ry * 0.32) / 3) * 3;
-        const width = 8 + ripple * 3;
+        const shimmer = 0.5 + Math.sin(phase * 1.7) * 0.5;
+        const width = 7 + ripple * 3 + Math.round(shimmer * 4);
         context.fillStyle = pool.depth
-          ? (ripple === 0 ? "rgba(169, 205, 190, .56)" : "rgba(102, 166, 164, .42)")
-          : (ripple === 0 ? "rgba(207, 220, 159, .64)" : "rgba(117, 180, 145, .48)");
-        context.fillRect(x, y, width, 3);
+          ? (ripple === 0 ? "rgba(169, 205, 190, .62)" : "rgba(102, 166, 164, .46)")
+          : (ripple === 0 ? "rgba(207, 220, 159, .68)" : "rgba(117, 180, 145, .52)");
+        context.globalAlpha = 0.55 + shimmer * 0.45;
+        context.fillRect(x, y, width, 2);
         context.fillStyle = "rgba(14, 43, 39, .65)";
-        context.fillRect(x + 3, y + 3, width - 3, 3);
+        context.fillRect(x + 3, y + 3, width - 3, 2);
       }
+      context.globalAlpha = 0.35 + (0.5 + Math.sin(time * 1.15 + pool.phase) * 0.5) * 0.3;
+      context.fillStyle = pool.depth ? "rgba(180, 218, 202, .5)" : "rgba(222, 229, 160, .55)";
+      context.fillRect(
+        Math.round((Math.sin(time * 0.62 + pool.phase) * pool.rx * 0.28) / 3) * 3,
+        Math.round((Math.cos(time * 0.48 + pool.phase) * pool.ry * 0.18) / 3) * 3,
+        15,
+        2,
+      );
 
       const bubblePhase = time * 0.9 + pool.phase;
       if (Math.sin(bubblePhase) > 0.84) {
@@ -1206,16 +1282,20 @@
   }
 
   function drawGrassBlade(x, y, height, phase, tint, time, blade) {
-    const greens = ["#6e9051", "#8a9b5b", "#52794a", "#a0a765"];
-    const sway = Math.round(Math.sin(time * 2.1 + phase + blade * 0.7) * (1 + blade * 0.4)) * 2;
+    const greens = activeLevel.palette.grass;
+    const wind = Math.sin(time * 0.7 + x * 0.004 + y * 0.003);
+    const sway = Math.round(
+      Math.sin(time * 2.1 + phase + blade * 0.7) * (1 + blade * 0.4) + wind * 1.3,
+    ) * 2;
     const rise = Math.round(height / 3) * 3;
     const baseX = Math.round(x / 3) * 3 + (blade - 1) * 3;
     const baseY = Math.round(y / 3) * 3;
     context.fillStyle = greens[tint];
-    context.fillRect(baseX + sway, baseY - rise, 3, rise);
-    context.fillRect(baseX + sway - 3, baseY - rise + 3, 3, 3);
-    context.fillStyle = "rgba(178, 179, 105, .58)";
-    context.fillRect(baseX + sway - 3, baseY - rise + 3, 3, 2);
+    context.fillRect(baseX, baseY - rise + 3, 3, rise - 3);
+    context.fillRect(baseX + sway, baseY - rise, 3, 5);
+    context.fillRect(baseX + sway - 3, baseY - rise + 5, 3, 3);
+    context.fillStyle = greens[(tint + 1) % greens.length];
+    context.fillRect(baseX + sway - 3, baseY - rise + 5, 3, 2);
   }
 
   function drawGrassClump(clump, time) {
@@ -1323,6 +1403,25 @@
       context.fillRect(x - width, y - 52, width * 2, 104);
     }
     context.restore();
+  }
+
+  function drawAmbientParticles(time) {
+    for (const particle of ambientParticles) {
+      const phase = time * particle.speed + particle.phase;
+      const x = particle.x + Math.sin(phase * 0.63) * particle.drift;
+      const y = particle.y + Math.cos(phase * 0.47) * particle.drift * 0.65;
+      if (!isVisible(x, y, 12)) continue;
+      const glow = 0.5 + Math.sin(phase * 1.8) * 0.5;
+      if (glow < 0.12) continue;
+      context.globalAlpha = 0.12 + glow * 0.5;
+      context.fillStyle = particle.color;
+      context.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, particle.size, particle.size);
+      if (glow > 0.78) {
+        context.globalAlpha = (glow - 0.7) * 0.65;
+        context.fillRect(Math.round(x / 2) * 2 - 2, Math.round(y / 2) * 2, 2, 2);
+      }
+    }
+    context.globalAlpha = 1;
   }
 
   function drawSunlight(time) {
@@ -1545,6 +1644,21 @@
     }
   }
 
+  function drawBurstParticles() {
+    for (const particle of burstParticles) {
+      if (!isVisible(particle.x, particle.y, 8)) continue;
+      context.globalAlpha = 1 - particle.age / particle.lifetime;
+      context.fillStyle = particle.color;
+      context.fillRect(
+        Math.round(particle.x / 2) * 2,
+        Math.round(particle.y / 2) * 2,
+        particle.size,
+        particle.size,
+      );
+    }
+    context.globalAlpha = 1;
+  }
+
   function drawBeacon(time) {
     context.save();
     context.translate(GOAL.x, GOAL.y);
@@ -1644,6 +1758,7 @@
     drawSunlight(time / 1000);
     drawWorldDetails(time / 1000);
     drawFog(time / 1000);
+    drawAmbientParticles(time / 1000);
     drawDangerRoute();
     drawRecoveryPoints(time / 1000);
     if (isVisible(START.x, START.y, 52)) drawStartMarker();
@@ -1656,6 +1771,7 @@
     }
     for (const enemy of enemies) drawEnemy(enemy, time / 1000);
     drawPlayer(time / 1000);
+    drawBurstParticles();
     drawPickupEffects();
     context.restore();
   }
