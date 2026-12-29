@@ -24,6 +24,7 @@ Open `index.html` in a modern browser, or serve this folder with any static file
 - Watch the field score and bonus-find counter in the mission panel. Pickups play distinct generated tones when sound is enabled.
 - Rippling pools, wind-swayed grass, drifting fireflies, and short pickup and impact particle bursts bring the first swamp to life.
 - Level 2 changes to a midnight palette with moonlight, long shadows, blue fog and water, and pulsing bioluminescent mushrooms.
+- In the Midnight Marsh, approach the marked relays and press **E** (or tap **Use Nearby Switch** on mobile) to raise the bridge, open the gate, and clear the blocked path.
 - The green trail is the safer route. The marked Gator Cut offers the field kit but slows you by 10% and drains 75% more stamina. Three one-use rest markers restore up to 38 stamina and 12 condition (+100 points) after you stand still nearby for 1.5 seconds.
 - Collect all five supply caches to unlock the extraction beacon. Plan your route and save enough stamina and condition to reach it.
 - The campaign has two distinct levels: The Forgotten Swamp and The Midnight Marsh. Each has its own objective, map route, palette, supplies, and exit.

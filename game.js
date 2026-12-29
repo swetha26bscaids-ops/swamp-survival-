@@ -34,6 +34,8 @@
   const supplyLabel = document.querySelector("#supply-label");
   const supplyTotal = document.querySelector("#supply-total");
   const supplyLegendLabel = document.querySelector("#supply-legend-label");
+  const interactionHint = document.querySelector("#interaction-hint");
+  const interactButton = document.querySelector("#interact-button");
   const victoryScreen = document.querySelector("#victory-screen");
   const victoryKicker = document.querySelector("#victory-kicker");
   const victoryTitle = document.querySelector("#victory-title");
@@ -137,6 +139,38 @@
       ],
       dangerRouteNodes: [{ x: 650, y: 780 }, { x: 800, y: 850 }, { x: 930, y: 630 }],
       recoveryPoints: [{ x: 520, y: 845 }, { x: 1080, y: 535 }, { x: 1540, y: 210 }],
+      switches: [
+        {
+          id: "moon-bridge",
+          type: "bridge",
+          x: 520,
+          y: 850,
+          label: "MOON BRIDGE",
+          action: "RAISE BRIDGE",
+          activeLabel: "BRIDGE ACTIVE",
+          barrier: { x: 790, y: 705, angle: -0.49, length: 148, width: 76, waterRx: 55, waterRy: 24 },
+        },
+        {
+          id: "reed-gate",
+          type: "gate",
+          x: 1028,
+          y: 574,
+          label: "REED GATE",
+          action: "OPEN GATE",
+          activeLabel: "GATE OPEN",
+          barrier: { x: 1115, y: 522, angle: 1.05, length: 122, width: 15 },
+        },
+        {
+          id: "bramble-path",
+          type: "path",
+          x: 1342,
+          y: 376,
+          label: "BRAMBLE PATH",
+          action: "CLEAR PATH",
+          activeLabel: "PATH OPEN",
+          barrier: { x: 1430, y: 314, angle: 0.96, length: 112, width: 22 },
+        },
+      ],
       enemyCount: 10,
       ambientParticleCount: 48,
       mushroomCount: 48,
@@ -233,6 +267,7 @@
   const ambientParticles = [];
   const burstParticles = [];
   const mushroomClusters = [];
+  const worldSwitches = [];
   const enemies = [];
   const pools = [];
   const trees = [];
@@ -258,6 +293,7 @@
   let audioContext = null;
   let audioMaster = null;
   let touchSprinting = false;
+  let interactionPressed = false;
   let levelTransitionTimeout = null;
   let levelCountdownInterval = null;
   let levelBriefingTimeout = null;
@@ -295,6 +331,10 @@
   }
 
   function createWorld() {
+    for (const definition of activeLevel.switches || []) {
+      worldSwitches.push({ ...definition, activated: false });
+    }
+
     for (const point of SUPPLY_POINTS) {
       supplies.push({ x: point.x, y: point.y, found: false, phase: random() * Math.PI * 2 });
     }
@@ -335,6 +375,20 @@
         x, y, rx, ry, depth,
         rotation: random() * Math.PI,
         phase: random() * Math.PI * 2,
+      });
+    }
+
+    for (const worldSwitch of worldSwitches) {
+      if (worldSwitch.type !== "bridge") continue;
+      pools.push({
+        x: worldSwitch.barrier.x,
+        y: worldSwitch.barrier.y,
+        rx: worldSwitch.barrier.waterRx,
+        ry: worldSwitch.barrier.waterRy,
+        depth: true,
+        rotation: worldSwitch.barrier.angle,
+        phase: random() * Math.PI * 2,
+        bridgeId: worldSwitch.id,
       });
     }
 
@@ -460,7 +514,7 @@
   }
 
   function clearLevelWorld() {
-    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
+    for (const entities of [supplies, collectibles, recoveryPoints, pickupEffects, ambientParticles, burstParticles, mushroomClusters, worldSwitches, enemies, pools, trees, mudPatches, stones, logs, grass, reeds]) {
       entities.length = 0;
     }
     collisionGrid.clear();
@@ -473,6 +527,13 @@
     supplyLabel.textContent = `${activeLevel.supplyLabel} RECOVERED`;
     supplyTotal.textContent = ` / ${TOTAL_SUPPLIES}`;
     supplyLegendLabel.textContent = activeLevel.supplyLegend;
+    updateInteractionUi();
+  }
+
+  function updateInteractionUi() {
+    const available = running && activeLevel.switches && activeLevel.switches.length > 0;
+    interactionHint.hidden = !available;
+    interactButton.hidden = !available;
   }
 
   function loadLevel(index, carryResources) {
@@ -511,6 +572,7 @@
     player.inMud = false;
     player.onDangerRoute = false;
     player.atRecoveryPoint = false;
+    interactionPressed = false;
     touchSprinting = false;
     sprintButton.setAttribute("aria-pressed", "false");
     keys.clear();
@@ -541,6 +603,7 @@
       ...supplies.map((supply) => ({ x: supply.x, y: supply.y, radius: 38 })),
       ...collectibles.map((pickup) => ({ x: pickup.x, y: pickup.y, radius: 32 })),
       ...recoveryPoints.map((point) => ({ x: point.x, y: point.y, radius: 34 })),
+      ...worldSwitches.map((worldSwitch) => ({ x: worldSwitch.x, y: worldSwitch.y, radius: 38 })),
     ];
 
     function addObstacle(obstacle) {
@@ -757,6 +820,7 @@
 
   function showMessage(title, copy, buttonLabel, showButton) {
     victoryScreen.hidden = true;
+    updateInteractionUi();
     message.classList.remove("level-transition");
     messageTitle.textContent = title;
     messageCopy.textContent = copy;
@@ -804,6 +868,7 @@
     const hasNextLevel = activeLevelIndex + 1 < LEVELS.length;
     campaignScore += score;
     running = false;
+    updateInteractionUi();
     finished = true;
     victoryTitle.textContent = hasNextLevel
       ? `LEVEL ${activeLevel.number} — VICTORY`
@@ -847,6 +912,7 @@
   function begin() {
     if (finished) return;
     running = true;
+    updateInteractionUi();
     lastFrame = 0;
     if (soundEnabled) setSoundEnabled(true);
     message.classList.add("is-hidden");
@@ -1008,6 +1074,7 @@
   function collidesAt(x, y) {
     for (const pool of pools) {
       if (!pool.depth) continue;
+      if (pool.bridgeId && worldSwitches.some((worldSwitch) => worldSwitch.id === pool.bridgeId && worldSwitch.activated)) continue;
       const cosine = Math.cos(pool.rotation);
       const sine = Math.sin(pool.rotation);
       const dx = x - pool.x;
@@ -1032,6 +1099,20 @@
       const closestX = pool.rx * Math.cos((low + high) / 2);
       const closestY = pool.ry * Math.sin((low + high) / 2);
       if (Math.hypot(localX - closestX, localY - closestY) <= player.radius) return true;
+    }
+
+    for (const worldSwitch of worldSwitches) {
+      if (worldSwitch.activated || worldSwitch.type === "bridge") continue;
+      const { x: barrierX, y: barrierY, angle, length, width } = worldSwitch.barrier;
+      const halfLength = length / 2;
+      const x1 = barrierX - Math.cos(angle) * halfLength;
+      const y1 = barrierY - Math.sin(angle) * halfLength;
+      const segmentX = Math.cos(angle) * length;
+      const segmentY = Math.sin(angle) * length;
+      const projection = Math.max(0, Math.min(1, ((x - x1) * segmentX + (y - y1) * segmentY) / (length * length)));
+      const dx = x - (x1 + projection * segmentX);
+      const dy = y - (y1 + projection * segmentY);
+      if (dx * dx + dy * dy < (player.radius + width / 2) ** 2) return true;
     }
 
     const cellX = Math.floor(x / COLLISION_CELL_SIZE);
@@ -1208,6 +1289,37 @@
     }
   }
 
+  function interactWithNearbySwitch() {
+    if (!interactionPressed) return;
+    interactionPressed = false;
+
+    let nearestSwitch = null;
+    let nearestDistance = 60;
+    for (const worldSwitch of worldSwitches) {
+      if (worldSwitch.activated) continue;
+      const distance = Math.hypot(player.x - worldSwitch.x, player.y - worldSwitch.y);
+      if (distance < nearestDistance) {
+        nearestSwitch = worldSwitch;
+        nearestDistance = distance;
+      }
+    }
+    if (!nearestSwitch) return;
+
+    nearestSwitch.activated = true;
+    const color = nearestSwitch.type === "bridge" ? "#a6e9ff"
+      : nearestSwitch.type === "gate" ? "#b39cff" : "#b7edaa";
+    playTone(420, 0.18, 0.11, "triangle");
+    playTone(760, 0.26, 0.08, "sine", 0.09);
+    spawnParticleBurst(nearestSwitch.x, nearestSwitch.y, color, 18);
+    pickupEffects.push({
+      x: nearestSwitch.x,
+      y: nearestSwitch.y,
+      color,
+      title: nearestSwitch.activeLabel,
+      age: 0,
+    });
+  }
+
   function update(delta) {
     elapsed += delta;
     damageCooldown = Math.max(0, damageCooldown - delta);
@@ -1227,6 +1339,7 @@
       particle.vy += 12 * delta;
       particle.vx *= Math.pow(0.94, delta * 60);
     }
+    interactWithNearbySwitch();
     const distanceMoved = movePlayer(delta);
     if (distanceMoved > 0.1) {
       player.recoveryDelay = STAMINA_REST_DELAY;
@@ -1601,6 +1714,114 @@
     }
   }
 
+  function drawInteractiveBarrier(worldSwitch) {
+    const barrier = worldSwitch.barrier;
+    const halfLength = barrier.length / 2;
+    context.save();
+    context.translate(barrier.x, barrier.y);
+    context.rotate(barrier.angle);
+
+    if (worldSwitch.type === "bridge") {
+      if (worldSwitch.activated) {
+        context.fillStyle = "rgba(1, 7, 19, .75)";
+        context.fillRect(-halfLength + 3, -barrier.width / 2 + 5, barrier.length, barrier.width);
+        context.fillStyle = "#18253b";
+        context.fillRect(-halfLength, -barrier.width / 2, barrier.length, barrier.width);
+        context.fillStyle = "#39445a";
+        context.fillRect(-halfLength, -barrier.width / 2 + 5, barrier.length, barrier.width - 10);
+        for (let plank = -halfLength + 8; plank < halfLength; plank += 13) {
+          context.fillStyle = plank % 2 === 0 ? "#596279" : "#46536b";
+          context.fillRect(plank, -barrier.width / 2 + 7, 3, barrier.width - 14);
+        }
+        context.fillStyle = "#9ce5ef";
+        context.fillRect(-halfLength + 3, -barrier.width / 2 + 3, barrier.length - 6, 2);
+        context.fillRect(-halfLength + 3, barrier.width / 2 - 5, barrier.length - 6, 2);
+      }
+    } else if (worldSwitch.type === "gate") {
+      context.fillStyle = "#19263a";
+      context.fillRect(-halfLength - 4, -15, 8, 30);
+      context.fillRect(halfLength - 4, -15, 8, 30);
+      context.fillStyle = "#66748a";
+      if (worldSwitch.activated) {
+        context.save();
+        context.translate(-halfLength, 0);
+        context.rotate(-0.72);
+        context.fillRect(0, -4, halfLength, 8);
+        context.restore();
+        context.save();
+        context.translate(halfLength, 0);
+        context.rotate(0.72);
+        context.fillRect(-halfLength, -4, halfLength, 8);
+        context.restore();
+      } else {
+        context.fillRect(-halfLength, -10, barrier.length, 7);
+        context.fillRect(-halfLength, 3, barrier.length, 7);
+        context.fillStyle = "#9ba9bd";
+        for (let bar = -halfLength + 12; bar < halfLength; bar += 22) {
+          context.fillRect(bar, -10, 4, 20);
+        }
+      }
+    } else if (worldSwitch.activated) {
+      context.fillStyle = "#243841";
+      context.fillRect(-halfLength, -13, 25, 20);
+      context.fillRect(halfLength - 25, -13, 25, 20);
+      context.fillStyle = "#536957";
+      context.fillRect(-halfLength + 3, -16, 20, 7);
+      context.fillRect(halfLength - 23, -16, 20, 7);
+    } else {
+      context.fillStyle = "#152532";
+      context.fillRect(-halfLength, -12, barrier.length, 24);
+      context.fillStyle = "#385751";
+      for (let thorn = -halfLength + 5; thorn < halfLength; thorn += 14) {
+        context.fillRect(thorn, -16, 4, 32);
+        context.fillRect(thorn + 4, -16, 8, 3);
+      }
+      context.fillStyle = "#708c78";
+      context.fillRect(-halfLength + 5, -4, barrier.length - 10, 3);
+    }
+
+    context.restore();
+  }
+
+  function drawInteractiveFeatures(time) {
+    for (const worldSwitch of worldSwitches) {
+      if (!isVisible(worldSwitch.x, worldSwitch.y, 100)) continue;
+      drawInteractiveBarrier(worldSwitch);
+
+      const nearby = running && Math.hypot(player.x - worldSwitch.x, player.y - worldSwitch.y) < 60;
+      const tint = worldSwitch.type === "bridge" ? "#a6e9ff"
+        : worldSwitch.type === "gate" ? "#b39cff" : "#b7edaa";
+      const pulse = 0.72 + Math.sin(time * 3 + worldSwitch.x) * 0.18;
+      context.save();
+      context.translate(worldSwitch.x, worldSwitch.y);
+      context.fillStyle = "rgba(4, 11, 23, .86)";
+      context.fillRect(-16, -11, 32, 22);
+      context.fillStyle = worldSwitch.activated ? "#344858" : "#263449";
+      context.fillRect(-13, -9, 26, 17);
+      context.shadowColor = tint;
+      context.shadowBlur = worldSwitch.activated ? 14 : 8;
+      context.globalAlpha = worldSwitch.activated ? 1 : pulse;
+      context.fillStyle = tint;
+      context.fillRect(-5, -5, 10, 8);
+      context.fillRect(7, -3, 3, 7);
+      context.shadowBlur = 0;
+      context.restore();
+
+      context.save();
+      context.textAlign = "center";
+      context.font = "7px monospace";
+      context.fillStyle = "#e0e8ed";
+      context.fillText(worldSwitch.label, worldSwitch.x, worldSwitch.y - 20);
+      context.fillStyle = worldSwitch.activated ? tint : nearby ? "#f2e9b5" : "#a8b8c8";
+      context.fillText(
+        worldSwitch.activated ? worldSwitch.activeLabel : nearby ? `E · ${worldSwitch.action}` : "DORMANT",
+        worldSwitch.x,
+        worldSwitch.y + 21,
+      );
+      context.restore();
+    }
+  }
+
   function drawSunlight(time) {
     const scale = Math.max(frameWidth / 620, frameHeight / 410);
     const visibleWidth = frameWidth / scale;
@@ -1943,6 +2164,7 @@
     drawFog(time / 1000);
     drawAmbientParticles(time / 1000);
     if (activeLevel.night) drawMushrooms(time / 1000);
+    drawInteractiveFeatures(time / 1000);
     drawDangerRoute();
     drawRecoveryPoints(time / 1000);
     if (isVisible(START.x, START.y, 52)) drawStartMarker();
@@ -1985,6 +2207,10 @@
   document.addEventListener("keydown", (event) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
     if (!mainMenu.hidden) return;
+    if (event.key.toLowerCase() === "e" && running && !event.repeat) {
+      interactionPressed = true;
+      event.preventDefault();
+    }
     if (event.key === " " && !running && !finished) begin();
     keys.add(event.key);
   });
@@ -1993,6 +2219,7 @@
     keys.clear();
     heldDirections.clear();
     touchSprinting = false;
+    interactionPressed = false;
     sprintButton.setAttribute("aria-pressed", "false");
   });
   window.addEventListener("resize", resizeCanvas);
@@ -2027,6 +2254,9 @@
   victoryContinueButton.addEventListener("click", () => {
     if (activeLevelIndex + 1 < LEVELS.length) advanceToNextLevel();
     else restartExpedition();
+  });
+  interactButton.addEventListener("click", () => {
+    if (running) interactionPressed = true;
   });
 
   document.querySelectorAll("[data-direction]").forEach((button) => {

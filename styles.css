@@ -168,6 +168,7 @@ h1 { margin: 0; font-size: clamp(42px, 4vw, 54px); line-height: .99; letter-spac
 .restart-button:first-letter { font-size: 16px; }
 .controls-hint { margin: 5px 0 0; color: #718074; font-size: 8px; }
 .controls-hint span { padding: 0 6px; color: var(--lime); }
+#interaction-hint[hidden], #interact-button[hidden] { display: none; }
 kbd { display: inline-block; margin-left: 3px; padding: 2px 4px; border: 1px solid #39463a; color: #b9c3b5; font: inherit; }
 .touch-controls { display: none; }
 
@@ -214,8 +215,10 @@ kbd { display: inline-block; margin-left: 3px; padding: 2px 4px; border: 1px sol
   .touch-row { display: flex; gap: 5px; }
   .touch-controls button { width: 42px; height: 34px; border: 1px solid #39483b; border-radius: 3px; background: #1a251d; color: #d9e3d3; font-size: 16px; touch-action: none; }
   .touch-controls button:active { background: #344a37; }
-  .touch-controls .sprint-toggle { width: auto; min-width: 148px; padding: 0 13px; color: #c3d0bb; font-family: var(--mono); font-size: 9px; letter-spacing: .09em; }
+  .touch-controls .sprint-toggle, .touch-controls .interact-button { width: auto; min-width: 148px; padding: 0 13px; color: #c3d0bb; font-family: var(--mono); font-size: 9px; letter-spacing: .09em; }
   .touch-controls .sprint-toggle[aria-pressed="true"] { border-color: #c4ee76; background: #273a27; color: #d7f89d; box-shadow: 0 0 14px rgba(196, 238, 118, .14); }
+  .touch-controls .interact-button { border-color: rgba(166, 217, 255, .5); color: #a6d9ff; }
+  .touch-controls .interact-button:active { background: #25364b; }
   .page-footer { gap: 14px; font-size: 7px; }
 }
 

@@ -114,8 +114,9 @@
               <button type="button" data-direction="right" aria-label="Move right">→</button>
             </div>
             <button type="button" class="sprint-toggle" id="sprint-toggle" aria-label="Hold to sprint" aria-pressed="false">↯ &nbsp; HOLD TO SPRINT</button>
+            <button type="button" class="interact-button" id="interact-button" hidden>◉ &nbsp; USE NEARBY SWITCH</button>
           </div>
-          <p class="controls-hint">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR ARROWS <span>•</span> HOLD <kbd>SHIFT</kbd> TO SPRINT • REST TO RECOVER</p>
+          <p class="controls-hint">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR ARROWS <span>•</span> HOLD <kbd>SHIFT</kbd> TO SPRINT • REST TO RECOVER <span id="interaction-hint" hidden>• LEVEL 2: PRESS <kbd>E</kbd> AT SWITCHES</span></p>
         </section>
       </section>
 
@@ -192,6 +193,7 @@
         <ul class="guide-list">
           <li><span class="guide-icon">⌨</span><span><strong>Move</strong><small>W A S D or arrow keys. Hold Shift to sprint. Trees, rocks, logs, deep water, and map edges block your path; shallow pools are safe to cross.</small></span></li>
           <li><span class="guide-icon">✳</span><span><strong>Scavenge</strong><small>Complete the active level's five-item objective to unlock its destination. Berries restore stamina; first aid restores condition; rations restore both.</small></span></li>
+          <li><span class="guide-icon">⏻</span><span><strong>Operate switches</strong><small>In the Midnight Marsh, approach a switch and press E (or tap Use Nearby Switch) to raise the moon bridge, open the reed gate, or clear the bramble path.</small></span></li>
           <li><span class="guide-icon">⇢</span><span><strong>Choose your route</strong><small>The green trail is safer. The Gator Cut is slower and drains 75% more stamina, but its field kit is worth 400 points and restores supplies.</small></span></li>
           <li><span class="guide-icon">◉</span><span><strong>Plan recovery</strong><small>Stand still at a glowing rest marker for 1.5 seconds to restore up to 38 stamina and 12 condition. Each marker works once per run.</small></span></li>
           <li><span class="guide-icon">⌖</span><span><strong>Reach the destination</strong><small>Watch the live objective for the current level and save enough stamina and condition to reach its exit.</small></span></li>
